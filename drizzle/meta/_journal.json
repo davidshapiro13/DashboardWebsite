@@ -1,1 +1,20 @@
-{"version":"7","dialect":"sqlite","entries":[{"idx":0,"version":"6","when":1798146000000,"tag":"0000_daily_discoveries","breakpoints":true}]}
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1798146000000,
+      "tag": "0000_daily_discoveries",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1798149000000,
+      "tag": "0001_research_requests",
+      "breakpoints": true
+    }
+  ]
+}

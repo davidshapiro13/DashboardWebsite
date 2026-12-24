@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import worker from '../dist/server/index.js';
 const db=new DatabaseSync(':memory:');
 db.exec(await readFile(new URL('../drizzle/0000_daily_discoveries.sql',import.meta.url),'utf8'));
+db.exec(await readFile(new URL('../drizzle/0001_research_requests.sql',import.meta.url),'utf8'));
 const env={DB:{prepare(sql){const p=db.prepare(sql);let args=[];return {bind(...v){args=v;return this},first:async()=>p.get(...args),all:async()=>({results:p.all(...args)}),run:async()=>p.run(...args)}}}};
 const url='https://example.invalid';
 async function call(name,args){const r=await worker.fetch(new Request(url+'/mcp',{method:'POST',body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}})}),env);const data=await r.json();return data.result;}
@@ -24,6 +25,19 @@ const written=await worker.fetch(new Request(url+'/api/daily',{method:'POST',hea
 assert.equal(written.status,200);assert.equal((await written.json()).saved.date,empty.date);
 const cross=await worker.fetch(new Request(url+'/api/daily',{method:'POST',headers:{'Content-Type':'application/json','Origin':'https://other.invalid'},body:JSON.stringify(sample)}),env);
 assert.equal(cross.status,403);
+const request=async (args)=>worker.fetch(new Request(url+'/api/requests',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(args)}),env);
+const id=crypto.randomUUID(),create={action:'create',id,question:'Test research topic',dueDate:empty.date};
+assert.equal((await request(create)).status,200);
+assert.equal((await request(create)).status,200);
+assert.equal(db.prepare('SELECT COUNT(*) AS n FROM research_requests').get().n,1);
+const due=JSON.parse((await call('get_research_requests',{})).content[0].text);
+assert.equal(due.requests[0].id,id);
+assert.equal((await call('complete_research_request',{id,result:'Test answer',sources:[{title:'Source',url:'https://example.com'}]})).isError,false);
+const queue=await (await worker.fetch(new Request(url+'/api/requests'),env)).json();
+assert.equal(queue.requests[0].status,'completed');
+assert.equal(queue.requests[0].result,'Test answer');
+assert.equal((await request({action:'hide',id})).status,200);
+assert.equal((await (await worker.fetch(new Request(url+'/api/requests'),env)).json()).requests.length,0);
 const html=await worker.fetch(new Request(url),env);
 assert.equal(html.status,200);
 assert.match(await html.text(),/David's Dashboard/);
