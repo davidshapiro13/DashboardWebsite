@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFile} from 'node:fs/promises';
+import worker from '../dist/server/index.js';
+const db=new DatabaseSync(':memory:');
+db.exec(await readFile(new URL('../drizzle/0000_daily_discoveries.sql',import.meta.url),'utf8'));
+const env={DB:{prepare(sql){const p=db.prepare(sql);let args=[];return {bind(...v){args=v;return this},first:async()=>p.get(...args),all:async()=>({results:p.all(...args)}),run:async()=>p.run(...args)}}}};
+const url='https://example.invalid';
+async function call(name,args){const r=await worker.fetch(new Request(url+'/mcp',{method:'POST',body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}})}),env);const data=await r.json();return data.result;}
+const empty=await (await worker.fetch(new Request(url+'/api/daily'),env)).json();
+assert.equal(empty.edition,null);
+assert.match(empty.date,/^\d{4}-\d{2}-\d{2}$/);
+const sample={date:empty.date,marketing:{title:'Sample',description:'Sample marketing',url:'https://example.com'},travel:{title:'Example',description:'Sample travel',url:'https://example.com'},fact:{title:'Sample fact',body:'Example',url:'https://en.wikipedia.org/wiki/Pando_(tree)'}};
+assert.equal((await call('publish_daily_discoveries',{...sample,fact:{...sample.fact,url:'https://example.com'}})).isError,true);
+assert.equal((await call('publish_daily_discoveries',sample)).isError,false);
+assert.equal((await call('publish_daily_discoveries',{...sample,marketing:{...sample.marketing,title:'Updated'}})).isError,false);
+const daily=await (await worker.fetch(new Request(url+'/api/daily'),env)).json();
+assert.equal(daily.edition.marketing.title,'Updated');
+assert.equal(db.prepare('SELECT COUNT(*) AS n FROM daily_discoveries').get().n,1);
+const read=JSON.parse((await call('get_daily_discoveries',{})).content[0].text);
+assert.equal(read.entry.date,empty.date);
+assert.equal(read.recent.length,1);
+const html=await worker.fetch(new Request(url),env);
+assert.equal(html.status,200);
+assert.match(await html.text(),/David's Dashboard/);
+console.log('Tested daily edition read, atomic idempotent publish, validation, frontend response and readback.');

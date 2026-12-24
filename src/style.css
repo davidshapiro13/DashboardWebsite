@@ -53,3 +53,5 @@
 .fact-link{align-self:center;flex-shrink:0;color:var(--accent);font-size:14px;font-weight:650;text-decoration:none;padding:9px 12px;border-radius:8px;background:#edf5fa}
 .fact-link:hover{text-decoration:underline;background:#e1f0fa}
 @media(max-width:650px){.daily-fact{display:grid;grid-template-columns:34px minmax(0,1fr);padding:16px;gap:9px 12px;margin-top:12px}.fact-icon{width:34px;height:34px}.fact-link{grid-column:2;justify-self:start}.fact-content p{font-size:15px}}
+
+.feed-status{color:var(--muted);font-size:13px;margin:9px 0 0}
