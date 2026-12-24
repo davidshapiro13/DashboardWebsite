@@ -2,6 +2,7 @@ import React, {useEffect,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import './style.css';
 import {dailyIdeas} from './dailyIdeas';
+import {dailyFact} from './dailyFacts';
 
 type Task={id:string;title:string;date:string;done:boolean};
 type Goal={id:string;title:string;period:'week'|'month';key:string;done:boolean};
@@ -47,6 +48,7 @@ function App(){
  const todayTasks=tasks.filter(t=>t.date===today),tomorrowTasks=tasks.filter(t=>t.date===tomorrow);
  const overdue=tasks.filter(t=>!t.done&&t.date<today);
  const pending=todayTasks.filter(t=>!t.done),done=todayTasks.filter(t=>t.done);
+ const fact=dailyFact(today);
  const daily=dailyIdeas(today).map(i=>ideas.find(x=>x.id===i.id)??i);
  const filteredIdeas=(filter==='new'?[...daily,...ideas.filter(i=>!daily.some(d=>d.id===i.id)&&!i.id.startsWith('daily-'))]:ideas).filter(i=>i.status===filter);
  const updateIdea=(i:Idea,status:Idea['status'])=>setIdeas(p=>[...p.filter(x=>x.id!==i.id),{...i,status}]);
@@ -73,6 +75,7 @@ function App(){
  {page==='today'&&<><div className="intro"><h1>Good morning, David.</h1><p>What would you like to accomplish today?</p></div>
  <div className="front-grid"><section className="front-focus"><div className="section-heading"><h2>Today's tasks</h2><span className="task-count">{done.length} / {todayTasks.length} done</span></div><div className="task-progress"><span style={{width:(todayTasks.length?done.length/todayTasks.length*100:0)+'%'}}/></div><ul className="task-list home-tasks">{[...pending,...done].map(t=>row(t,!t.done))}</ul>{!todayTasks.length&&<p className="empty">Nothing on your list yet.</p>}<AddForm placeholder="Add a task" onAdd={title=>addTask(title,today)}/><div className="focus-footer">{link('planner','Open planner')}</div></section>
  <section className="front-story"><div className="section-heading"><h2>Daily discoveries</h2><a className="section-link" href="#discoveries" onClick={()=>setFilter('saved')}>View saved</a></div><div className="daily-pair">{daily.map(i=>renderIdea(i,true))}</div></section></div>
+ <section className="daily-fact" aria-labelledby="fact-heading"><span className="fact-icon" aria-hidden="true"><svg viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" fill="none"><path d="M4 19V5a2 2 0 0 1 2-2h14v16H6a2 2 0 1 0 0 4h14v-4"/><path d="M8 7h8M8 11h6"/></svg></span><div className="fact-content"><div className="fact-label">Daily fun fact</div><h2 id="fact-heading">{fact.title}</h2><p>{fact.body}</p></div><a className="fact-link" href={fact.url} target="_blank" rel="noreferrer">Read on Wikipedia</a></section>
  <section className="front-bottom"><div className="section-heading"><h2>Coming up</h2>{link('planner','Plan ahead')}</div>{nextTasks.length>0?<ul className="horizon-list">{nextTasks.slice(0,3).map(t=><li key={t.id}>{t.title}</li>)}</ul>:<p className="muted-home">No tasks scheduled for tomorrow yet.</p>}<div className="horizon-date"><span>Tomorrow · {shortDate.format(shift(now,1))}</span><a href="#goals">Weekly &amp; monthly goals</a></div></section>
  <div className="extras">{casting}<section className="wins"><h3>Recent wins</h3>{recentWins.length?<><p>{recentWins.length} {recentWins.length===1?'task':'tasks'} completed in the past 7 days.</p><ul>{recentWins.slice(-2).map(t=><li key={t.id}>{t.title}</li>)}</ul></>:<p>Your completed tasks will appear here.</p>}<button className="plain" onClick={()=>setNoteOpen(!noteOpen)}>{noteOpen?'Close daily note':notes[today]?'Edit daily note':'+ Write a daily note'}</button>{noteOpen&&<textarea aria-label="Daily note" placeholder="Something memorable about today…" value={notes[today]??''} onChange={e=>setNotes(n=>({...n,[today]:e.target.value}))}/>}</section></div>
  </>}

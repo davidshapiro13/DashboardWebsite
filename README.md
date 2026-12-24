@@ -16,6 +16,7 @@ npm run build
 - Weekly/monthly goals and progress
 - Casting website shortcuts
 - Daily rotating marketing and travel suggestions, with save and task actions
+- A daily rotating curated fun fact, with a direct Wikipedia article link
 - Local browser storage and JSON export
 
 This is **not a secure production application**: there is no sign-in, cloud sync, or live discovery feed yet. Do not deploy publicly or store sensitive information in it. No production data, secrets or test submissions are included in source control.
