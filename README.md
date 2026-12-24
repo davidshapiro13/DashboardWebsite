@@ -1,6 +1,6 @@
 # Dashboard Website
 
-First-phase React/TypeScript dashboard starter. The newspaper-inspired design preserves the sky-blue and ink palette and Overlock typography of the public portfolio, with editorial serif headlines, a Wendell discoveries lead and an ordered daily agenda. The private preview is not the permanent production deployment.
+First-phase React/TypeScript dashboard starter. The newspaper-inspired design preserves the sky-blue and ink palette and Overlock typography of the public portfolio, with editorial serif headlines, a calmer front page and separate Planner, Goals, Discoveries and Archive sections. The private preview is not the permanent production deployment.
 
 ## Local development
 
@@ -12,7 +12,7 @@ npm run build
 
 ## Current scope
 
-- Today’s agenda, tomorrow’s edition, checkboxes, editing, ordering, moving and rollover, past-task history
+- Today’s three-task focus, separate today/tomorrow planner, checkboxes, editing, ordering, moving and rollover, past editions, daily notes and recent wins
 - Weekly/monthly goals and progress
 - Casting website shortcuts
 - Discovery inbox shell and state model (Wendell, with clearly labeled sample headlines and a link to the integration test)
