@@ -1,6 +1,6 @@
 # Dashboard Website
 
-First-phase React/TypeScript dashboard starter. Its visual tokens match the sky blue and ink palette and Overlock typography observed on the existing public portfolio. It is intentionally not deployed yet.
+First-phase React/TypeScript dashboard starter. The newspaper-inspired design preserves the sky-blue and ink palette and Overlock typography of the public portfolio, with editorial serif headlines, a Wendell discoveries lead and an ordered daily agenda. The private preview is not the permanent production deployment.
 
 ## Local development
 
@@ -12,10 +12,10 @@ npm run build
 
 ## Current scope
 
-- Today/tomorrow task lists, checkboxes, editing, moving and rollover, past-task history
+- Today’s agenda, tomorrow’s edition, checkboxes, editing, ordering, moving and rollover, past-task history
 - Weekly/monthly goals and progress
 - Casting website shortcuts
-- Discovery inbox shell and state model
+- Discovery inbox shell and state model (Wendell, with clearly labeled sample headlines and a link to the integration test)
 - Local browser storage and JSON export
 
 This is **not a secure production application**: there is no sign-in, cloud sync, or live Wendel integration yet. Do not deploy publicly or store sensitive information in it. No production data, secrets or test submissions are included in source control.
