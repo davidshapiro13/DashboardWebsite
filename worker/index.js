@@ -41,6 +41,15 @@ async function mcp(request,env){
 export default {async fetch(request,env){
  const url=new URL(request.url);
  if(url.pathname==='/mcp'&&request.method==='POST')return mcp(request,env);
+ if(url.pathname==='/api/daily'&&request.method==='POST'){
+  // Private dispatch authenticates service callers. JSON-only requests and same-origin
+  // browser requests avoid cross-origin form writes.
+  if(!(request.headers.get('Content-Type')||'').toLowerCase().startsWith('application/json'))return json({error:'JSON required'},415);
+  const origin=request.headers.get('Origin');
+  if(origin&&origin!==url.origin)return json({error:'Origin not allowed'},403);
+  try{const args=await request.json();if(!args.date)throw new Error('Date required');return json({saved:await publish(env,args)})}
+  catch(e){return json({error:e.message||'Could not save edition'},400)}
+ }
  if(url.pathname==='/api/daily'&&request.method==='GET'){
   try{return json({date:dayKey(),edition:await read(env,dayKey())})}catch{return json({error:'Daily discoveries unavailable'},503)}
  }

@@ -20,6 +20,10 @@ assert.equal(db.prepare('SELECT COUNT(*) AS n FROM daily_discoveries').get().n,1
 const read=JSON.parse((await call('get_daily_discoveries',{})).content[0].text);
 assert.equal(read.entry.date,empty.date);
 assert.equal(read.recent.length,1);
+const written=await worker.fetch(new Request(url+'/api/daily',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(sample)}),env);
+assert.equal(written.status,200);assert.equal((await written.json()).saved.date,empty.date);
+const cross=await worker.fetch(new Request(url+'/api/daily',{method:'POST',headers:{'Content-Type':'application/json','Origin':'https://other.invalid'},body:JSON.stringify(sample)}),env);
+assert.equal(cross.status,403);
 const html=await worker.fetch(new Request(url),env);
 assert.equal(html.status,200);
 assert.match(await html.text(),/David's Dashboard/);

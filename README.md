@@ -33,6 +33,6 @@ The existing public portfolio is unaffected.
 
 ## Daily research service
 
-The private Site uses a Cloudflare Worker and D1. The worker exposes a read-only same-origin /api/daily and a private Site MCP server (get_daily_discoveries and publish_daily_discoveries). The accepted edition date is America/New_York. The atomic write upserts by date; retries do not create duplicate entries. The frontend polls once a minute and uses curated fallbacks when the edition has not arrived. No credentials are stored in the source. Do not change this site to public.
+The private Site uses a Cloudflare Worker and D1. The worker exposes a same-origin /api/daily read and authorized JSON writer and a private Site MCP server (get_daily_discoveries and publish_daily_discoveries). The accepted edition date is America/New_York. The atomic write upserts by date; retries do not create duplicate entries. The frontend polls once a minute and uses curated fallbacks when the edition has not arrived. Scheduled service callers obtain the current access token through the owning Site’s get_site tool at run time and use it only in the OAI-Sites-Authorization header; never store or log it. No credentials are stored in the source. Do not change this site to public.
 
 To build the deployable Worker: npm run build && node scripts/build-worker.mjs. The build embeds the existing Vite HTML, CSS and JavaScript in the Worker and packages the ordered D1 migration.
