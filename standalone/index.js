@@ -1,3 +1,4 @@
+import {oauthWrap} from './oauth.js';
 import privateApp from '../worker/index.js';
 const allowed=new Set(['https://dashboard.davidsshapiro.com','https://davidshapiro13.github.io']);
 const encoder=new TextEncoder();
@@ -91,9 +92,9 @@ async function handle(req,env){
  }
  return response({error:'Not found'},404);
 }
-export default {async fetch(req,env){
+export default oauthWrap({async fetch(req,env){
  let res;try{res=await handle(req,env)}catch{res=response({error:'Service temporarily unavailable.'},503)}
  const headers=new Headers(res.headers); const origin=req.headers.get('Origin');
  if(origin&&allowed.has(origin)){headers.set('Access-Control-Allow-Origin',origin);headers.set('Access-Control-Allow-Methods','GET, POST, PUT, OPTIONS');headers.set('Access-Control-Allow-Headers','Authorization, Content-Type');headers.set('Vary','Origin');}
  headers.set('Cache-Control','no-store');return new Response(res.body,{status:res.status,headers});
-}};
+}});
