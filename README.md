@@ -1,42 +1,27 @@
-# Dashboard Website
+# David's independent dashboard
 
-First-phase React/TypeScript dashboard starter. The modern dashboard design uses the public portfolio’s sky-blue accents, a subdued white/blue-gray palette, responsive navigation, and separate Planner, Goals, Discoveries and Archive sections. The private preview is not the permanent production deployment.
+GitHub Pages serves the React/Vite frontend from the `docs/` folder on the `standalone-pages` branch. The original private preview remains unchanged. The independently hosted Cloudflare Worker validates the owner's password and stores personal data in a dedicated D1 database. All checked-in files are application source or build artifacts; do not commit live data, exports, credentials, or .env files.
 
-## Local development
+## Build and tests
 
 ```sh
-npm install
-npm run dev
-npm run build
+npm ci
+npm run build -- --base=./ --outDir=docs
+touch docs/.nojekyll
+node scripts/test-standalone.mjs
+npx esbuild standalone/index.js --bundle --format=esm --platform=browser --target=es2022 --minify --outfile=standalone/worker.bundle.js
 ```
 
-## Current scope
+The tests use an empty in-memory SQLite database with fake credentials. They exercise owner login, denied anonymous requests, session revocation, planner persistence, revision conflicts, research-only access, and originating-site checks.
 
-- Today’s checklist, separate today/tomorrow planner, checkboxes, editing, ordering, moving and rollover, past days, daily notes and recent wins
-- Weekly/monthly goals and progress
-- Casting website shortcuts
-- Daily researched marketing and travel suggestions, with curated fallbacks, save and task actions
-- Daily researched fun fact, with a curated fallback and direct Wikipedia article link
-- Local browser storage and JSON export
+## Deployment checklist
 
-This is **not a secure production application**: there is no task or goal cloud sync yet. Do not deploy publicly or store sensitive information in it. No production data, secrets or test submissions are included in source control.
+1. In Cloudflare Workers, deploy the bundled `standalone/worker.bundle.js` to the dedicated API Worker. Bind the `david-dashboard` D1 database as `DB`. The code initializes empty tables on first authenticated use.
+2. Set the encrypted runtime secret `DASHBOARD_PASSWORD` to your chosen password directly in Cloudflare, not in GitHub or a chat. Use a distinct, randomly generated `RESEARCH_API_KEY` secret for the daily researcher. Never put real secrets in frontend code. The login issues revocable 30-day tokens and rate-limits failed logins. The custom hostname remembers your login; the temporary GitHub Pages URL keeps it only in memory.
+3. In GitHub repo Settings > Pages, choose Deploy from a branch; branch `standalone-pages`, folder `/docs`. Update `public/config.js` and rebuild if the worker endpoint changes. Verify a fresh browser is locked, wrong passwords fail, a real login works, and changes save. Test the research API separately.
+4. Only after verification, set custom domain `dashboard.davidsshapiro.com` in GitHub Pages and update its Wix CNAME to `davidshapiro13.github.io`. Remove only obsolete dashboard-specific validation records once no longer needed; don't touch the apex domain or www. Enable HTTPS.
+5. Move the daily scheduled research integration only after confirming its authorized connection to the new Worker. Existing local browser data and old private Site research are not automatically copied; export before migration.
 
-## Next milestones
+The standalone service allows only the specified Pages origin and custom hostname in CORS. All data endpoints require an owner session or scoped research API key; the research key cannot read or alter the owner planner. Research-only endpoints are `GET /api/requests?due=1`, `POST /api/requests` (complete only), `GET/POST /api/daily`, and `POST /mcp`. The regular owner session can create and hide requests, read daily research, and read/write planner data. The auth API never logs passwords. The temporary Pages site uses a public static shell, not an encrypted HTML document; owner-only data is fetched after sign-in.
 
-1. Implement a server-side authentication and persistent data layer, with owner-only authorization and a proper data model.
-2. Verify the owner-private daily discovery writer and unattended schedule before relying on the feed.
-3. Implement project-linked tasks, recurring tasks, more granular goals, robust date rollover, and the acting application tracker.
-4. Add secure, authorized MCP discovery ingestion and retrieval, idempotency, integration tests and export/import.
-5. Validate mobile and desktop behavior and access control before private deployment. Set up the requested custom subdomain only after hosting and DNS authorization.
-
-The existing public portfolio is unaffected.
-
-## Daily research service
-
-The private Site uses a Cloudflare Worker and D1. The worker exposes a same-origin /api/daily read and authorized JSON writer and a private Site MCP server (get_daily_discoveries and publish_daily_discoveries). The accepted edition date is America/New_York. The atomic write upserts by date; retries do not create duplicate entries. The frontend polls once a minute and uses curated fallbacks when the edition has not arrived. Scheduled service callers obtain the current access token through the owning Site’s get_site tool at run time and use it only in the OAI-Sites-Authorization header; never store or log it. No credentials are stored in the source. Do not change this site to public.
-
-To build the deployable Worker: npm run build && node scripts/build-worker.mjs. The build embeds the existing Vite HTML, CSS and JavaScript in the Worker and packages the ordered D1 migration.
-
-## Research requests
-
-The Requests page persists a question and Eastern due date in D1, displays pending and completed results, and supports cancellation and archiving. The daily researcher reads due and overdue requests via get_research_requests or GET /api/requests?due=1 and saves a sourced result via complete_research_request or JSON POST /api/requests with action complete, id, result, sources. It does not execute external actions. Requests completed before are not overwritten. The owner-private Site access boundary remains in force.
+The old Worker in `worker/index.js` is reused behind the independent auth guard; never deploy it alone publicly.
