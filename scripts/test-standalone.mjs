@@ -34,7 +34,7 @@ assert.equal((await call('/api/logout',{method:'POST',token,body:{}})).status,20
 assert.equal((await call('/api/state',{token})).status,401);
 assert.equal((await worker.fetch(new Request(base+'/api/login',{method:'POST',headers:{Origin:'https://evil.invalid','Content-Type':'application/json'},body:JSON.stringify({password:env.DASHBOARD_PASSWORD})}),env)).status,403);
 console.log('Standalone authentication, data, role isolation, research queue, conflict and logout tests passed.');
-const oauthCall=(path,{method='GET',form,body,token,originHeader}={})=>worker.fetch(new Request(base+path,{method,headers:{...(form?{'Content-Type':'application/x-www-form-urlencoded'}:body?{'Content-Type':'application/json'}:{}),...(token?{Authorization:'Bearer '+token}:{}),...(originHeader?{Origin:originHeader}:{})},body:form?new URLSearchParams(form):body?JSON.stringify(body):undefined}),env);
+const oauthCall=(path,{method='GET',form,body,token,originHeader,cookie}={})=>worker.fetch(new Request(base+path,{method,headers:{...(form?{'Content-Type':'application/x-www-form-urlencoded'}:body?{'Content-Type':'application/json'}:{}),...(token?{Authorization:'Bearer '+token}:{}),...(originHeader?{Origin:originHeader}:{}),...(cookie?{Cookie:cookie}:{})},body:form?new URLSearchParams(form):body?JSON.stringify(body):undefined}),env);
 const meta=await (await oauthCall('/.well-known/oauth-authorization-server')).json();
 assert.equal(meta.issuer,base);
 const callback='https://chatgpt.com/connector_platform_oauth_redirect';
@@ -47,7 +47,10 @@ const params=new URLSearchParams({client_id,redirect_uri:callback,response_type:
 const consent=await oauthCall('/oauth/authorize?'+params);assert.equal(consent.status,200);
 const nonce=(await consent.text()).match(/name="nonce" value="([a-f0-9]+)"/)[1];
 assert.equal((await oauthCall('/oauth/authorize',{method:'POST',form:{nonce,password:env.DASHBOARD_PASSWORD},originHeader:'https://evil.invalid'})).status,400);
-const grant=await oauthCall('/oauth/authorize',{method:'POST',form:{nonce,password:env.DASHBOARD_PASSWORD},originHeader:base});
+assert.equal((await oauthCall('/oauth/authorize',{method:'POST',form:{nonce,password:env.DASHBOARD_PASSWORD},originHeader:'null'})).status,400);
+const cookie=consent.headers.get('Set-Cookie').split(';')[0];assert.match(cookie,/__Host-dashboard_oauth=/);
+assert.equal((await oauthCall('/oauth/authorize',{method:'POST',form:{nonce,password:env.DASHBOARD_PASSWORD},originHeader:'https://evil.invalid',cookie})).status,400);
+const grant=await oauthCall('/oauth/authorize',{method:'POST',form:{nonce,password:env.DASHBOARD_PASSWORD},originHeader:'null',cookie});
 assert.equal(grant.status,303);
 const redirect=new URL(grant.headers.get('Location'));assert.equal(redirect.searchParams.get('iss'),base);
 const form={client_id,redirect_uri:callback,grant_type:'authorization_code',code:redirect.searchParams.get('code'),code_verifier:verifier,resource:base+'/mcp'};
