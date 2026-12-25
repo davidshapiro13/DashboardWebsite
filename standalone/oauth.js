@@ -27,7 +27,7 @@ export function oauthWrap(baseApp) {
  async function row(env,table,id){return await env.DB.prepare('SELECT * FROM '+table+' WHERE id=?').bind(id).first()}
  async function take(env,table,id){return (await env.DB.prepare('DELETE FROM '+table+' WHERE id=?').bind(id).run()).meta?.changes===1}
  function html(nonce,message=''){
-  const h={'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",'Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY'};
+  const h={'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self' https://chatgpt.com; frame-ancestors 'none'; base-uri 'none'",'Referrer-Policy':'same-origin','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Set-Cookie':'__Host-dashboard_oauth='+nonce+'; Secure; HttpOnly; SameSite=Strict; Path=/; Max-Age=600'};
   return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>David’s Dashboard – Research authorization</title><style>body{font-family:system-ui,sans-serif;background:#f6f5f1;color:#222;max-width:420px;margin:10vh auto;padding:24px}input,button{box-sizing:border-box;width:100%;font:inherit;padding:12px;margin:8px 0;border-radius:8px;border:1px solid #aaa}button{background:#202733;color:white;border:0}p{line-height:1.5}small{color:#555}</style><h1>Connect your dashboard</h1><p>Authorize ChatGPT to read due research requests and publish research. Your tasks, goals and notes remain private.</p><form method="post" action="/oauth/authorize"><input type="hidden" name="nonce" value="'+nonce+'"><label for="password">Dashboard password</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="256"><button type="submit">Authorize research access</button></form><p role="alert">'+message+'</p><small>Only approve if you started this connection in ChatGPT.</small></html>',{headers:h});
  }
  async function issue(env,client,resource){
@@ -76,9 +76,14 @@ export function oauthWrap(baseApp) {
    return html(nonce);
   }
   if(p==='/oauth/authorize'&&method==='POST'){
-   if(req.headers.get('Origin')!==origin||!(req.headers.get('Content-Type')||'').startsWith('application/x-www-form-urlencoded'))return err('invalid_request');
+   if(!(req.headers.get('Content-Type')||'').toLowerCase().startsWith('application/x-www-form-urlencoded'))return err('invalid_request');
    const a=Object.fromEntries(new URLSearchParams(await req.text()));
    if(!validId(a.nonce))return err('invalid_request');
+   // Safari/privacy contexts can submit form POST with Origin:null. The random,
+   // host-only, SameSite cookie binds a pending grant to the browser in that case.
+   const requestOrigin=req.headers.get('Origin');
+   const cookie=req.headers.get('Cookie')?.match(/(?:^|;\s*)__Host-dashboard_oauth=([a-f0-9]{64})(?:;|$)/)?.[1];
+   if(requestOrigin!==origin&&(![null,'null'].includes(requestOrigin)||!await equal(cookie,a.nonce)))return err('invalid_request');
    const id=await hash(a.nonce),pending=await row(env,'oauth_pending',id);
    if(!pending||pending.expires<=now())return err('expired_request');
    const client=await hash(req.headers.get('CF-Connecting-IP')||'unknown'),bucket=Math.floor(now()/900);
@@ -91,7 +96,7 @@ export function oauthWrap(baseApp) {
    await env.DB.prepare('DELETE FROM oauth_codes WHERE expires<=?').bind(now()).run();
    await env.DB.prepare('INSERT INTO oauth_codes VALUES (?,?,?)').bind(await hash(code),pending.payload,now()+120).run();
    const redirect=new URL(data.redirect);redirect.searchParams.set('code',code);redirect.searchParams.set('state',data.state);redirect.searchParams.set('iss',origin);
-   return new Response(null,{status:303,headers:{Location:redirect.href,'Cache-Control':'no-store','Referrer-Policy':'no-referrer'}});
+   return new Response(null,{status:303,headers:{Location:redirect.href,'Cache-Control':'no-store','Referrer-Policy':'no-referrer','Set-Cookie':'__Host-dashboard_oauth=; Secure; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'}});
   }
   if(p==='/oauth/token'&&method==='POST'){
    if(!(req.headers.get('Content-Type')||'').startsWith('application/x-www-form-urlencoded'))return err('invalid_request');
