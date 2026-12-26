@@ -13,10 +13,12 @@ npm run build
 ## Current scope
 
 - Today’s checklist, separate today/tomorrow planner, checkboxes, editing, ordering, moving and rollover, past days, daily notes and recent wins
-- Weekly/monthly goals and progress
+- Weekly goal progress and monthly guiding priorities (no monthly checkboxes or completion counts), with editing in Planner
 - Casting website shortcuts
 - Daily researched marketing and travel suggestions, with curated fallbacks, save and task actions
 - Daily researched fun fact, with a curated fallback and direct Wikipedia article link
+- Completed activities in Discoveries, with completion dates, undo, browser persistence and JSON export
+- Daily person with a real portrait, biography link and image credits; a date-seeded rotation through 20 curated profiles (repeats after 20 days)
 - Local browser storage and JSON export
 
 This is **not a secure production application**: there is no task or goal cloud sync yet. Do not deploy publicly or store sensitive information in it. No production data, secrets or test submissions are included in source control.
@@ -40,3 +42,9 @@ To build the deployable Worker: npm run build && node scripts/build-worker.mjs. 
 ## Research requests
 
 The Requests page persists a question and Eastern due date in D1, displays pending and completed results, and supports cancellation and archiving. The daily researcher reads due and overdue requests via get_research_requests or GET /api/requests?due=1 and saves a sourced result via complete_research_request or JSON POST /api/requests with action complete, id, result, sources. It does not execute external actions. Requests completed before are not overwritten. The owner-private Site access boundary remains in force.
+
+## Daily people
+
+`src/dailyPeople.json` contains concise biographies and Wikipedia/Wikimedia portrait metadata. The selection changes at local midnight and stays stable across reloads. Portraits load from Wikimedia; if unavailable, the card keeps the biography and shows initials. Each portrait links to its source and licensing credits. This feature runs independently of the daily research service and does not require a new scheduled job.
+
+Learning now leads the Today page. The separate Learning topics page provides independent checkbox lists for facts and people, with Select all and Clear all. Preferences apply immediately, persist in browser storage, and are included in JSON export. Picks use the union of selected topics; selecting all fact topics allows the existing researched fact feed. Clearing a list pauses its card. Previous single-topic choices migrate automatically. Smaller collections repeat sooner. Existing monthly goal completion flags are ignored for display, preserving stored goals.
