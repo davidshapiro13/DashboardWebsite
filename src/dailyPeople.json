@@ -1,0 +1,182 @@
+[
+  {
+    "name": "Katherine Johnson",
+    "field": "Mathematics & space",
+    "body": "Her orbital calculations helped NASA send astronauts into space.",
+    "url": "https://en.wikipedia.org/wiki/Katherine_Johnson",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6d/Katherine_Johnson_1983.jpg/330px-Katherine_Johnson_1983.jpg",
+    "imageSource": "https://commons.wikimedia.org/wiki/File:Katherine_Johnson_1983.jpg",
+    "genre": "Science & invention"
+  },
+  {
+    "name": "Wangarĩ Maathai",
+    "field": "Environment & activism",
+    "body": "She founded the Green Belt Movement and became the first African woman awarded the Nobel Peace Prize.",
+    "url": "https://en.wikipedia.org/wiki/Wangar%C4%A9_Maathai",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/da/Wangari_Maathai_in_2001.jpg/330px-Wangari_Maathai_in_2001.jpg",
+    "imageSource": "https://commons.wikimedia.org/wiki/File:Wangari_Maathai_in_2001.jpg",
+    "genre": "Leaders & changemakers"
+  },
+  {
+    "name": "Josephine Baker",
+    "field": "Performance & courage",
+    "body": "Alongside her stage career, she worked with the French Resistance during World War II.",
+    "url": "https://en.wikipedia.org/wiki/Josephine_Baker",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/Baker_Harcourt_1940_2.jpg/330px-Baker_Harcourt_1940_2.jpg",
+    "imageSource": "https://commons.wikimedia.org/wiki/File:Baker_Harcourt_1940_2.jpg",
+    "genre": "Arts & entertainment"
+  },
+  {
+    "name": "Ada Lovelace",
+    "field": "Computing",
+    "body": "Her notes on the Analytical Engine included an algorithm intended for a machine to carry out.",
+    "url": "https://en.wikipedia.org/wiki/Ada_Lovelace",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4c/Ada_Lovelace_daguerreotype_by_Antoine_Claudet_1843_-_cropped.png/330px-Ada_Lovelace_daguerreotype_by_Antoine_Claudet_1843_-_cropped.png",
+    "imageSource": "https://commons.wikimedia.org/wiki/File:Ada_Lovelace_daguerreotype_by_Antoine_Claudet_1843_-_cropped.png",
+    "genre": "Science & invention"
+  },
+  {
+    "name": "George Washington Carver",
+    "field": "Agricultural science",
+    "body": "He promoted crop rotation and alternative crops to help farmers restore soil depleted by cotton.",
+    "url": "https://en.wikipedia.org/wiki/George_Washington_Carver",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d0/George_Washington_Carver_c1910_-_Restoration.jpg/330px-George_Washington_Carver_c1910_-_Restoration.jpg",
+    "imageSource": "https://commons.wikimedia.org/wiki/File:George_Washington_Carver_c1910_-_Restoration.jpg",
+    "genre": "Science & invention"
+  },
+  {
+    "name": "Marie Curie",
+    "field": "Physics & chemistry",
+    "body": "She became the first person to receive Nobel Prizes in two different scientific fields.",
+    "url": "https://en.wikipedia.org/wiki/Marie_Curie",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Marie_Curie_c._1920s.jpg/330px-Marie_Curie_c._1920s.jpg",
+    "imageSource": "https://commons.wikimedia.org/wiki/File:Marie_Curie_c._1920s.jpg",
+    "genre": "Science & invention"
+  },
+  {
+    "name": "James Baldwin",
+    "field": "Literature",
+    "body": "His essays and novels explored race, identity, and belonging in American life.",
+    "url": "https://en.wikipedia.org/wiki/James_Baldwin",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/James_Baldwin_37_Allan_Warren_%28cropped%29.jpg/330px-James_Baldwin_37_Allan_Warren_%28cropped%29.jpg",
+    "imageSource": "https://commons.wikimedia.org/wiki/File:James_Baldwin_37_Allan_Warren_%28cropped%29.jpg",
+    "genre": "Writers & thinkers"
+  },
+  {
+    "name": "Frida Kahlo",
+    "field": "Visual art",
+    "body": "She used self-portraits to explore identity, physical pain, and Mexican culture.",
+    "url": "https://en.wikipedia.org/wiki/Frida_Kahlo",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/06/Frida_Kahlo%2C_by_Guillermo_Kahlo.jpg/330px-Frida_Kahlo%2C_by_Guillermo_Kahlo.jpg",
+    "imageSource": "https://commons.wikimedia.org/wiki/File:Frida_Kahlo%2C_by_Guillermo_Kahlo.jpg",
+    "genre": "Arts & entertainment"
+  },
+  {
+    "name": "Chien-Shiung Wu",
+    "field": "Experimental physics",
+    "body": "Her experiment showed that parity symmetry can be violated in weak interactions.",
+    "url": "https://en.wikipedia.org/wiki/Chien-Shiung_Wu",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d2/Chien-shiung_Wu_%281912-1997%29_C.jpg/330px-Chien-shiung_Wu_%281912-1997%29_C.jpg",
+    "imageSource": "https://commons.wikimedia.org/wiki/File:Chien-shiung_Wu_%281912-1997%29_C.jpg",
+    "genre": "Science & invention"
+  },
+  {
+    "name": "Nelson Mandela",
+    "field": "Leadership",
+    "body": "After 27 years in prison, he became South Africa’s first Black president.",
+    "url": "https://en.wikipedia.org/wiki/Nelson_Mandela",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/Nelson_Mandela_1994.jpg/330px-Nelson_Mandela_1994.jpg",
+    "imageSource": "https://commons.wikimedia.org/wiki/File:Nelson_Mandela_1994.jpg",
+    "genre": "Leaders & changemakers"
+  },
+  {
+    "name": "Maya Angelou",
+    "field": "Literature & performance",
+    "body": "Before becoming widely known as an author, she worked as a singer and dancer.",
+    "url": "https://en.wikipedia.org/wiki/Maya_Angelou",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4f/Angelou_at_Clinton_inauguration_%28cropped_2%29.jpg/330px-Angelou_at_Clinton_inauguration_%28cropped_2%29.jpg",
+    "imageSource": "https://commons.wikimedia.org/wiki/File:Angelou_at_Clinton_inauguration_%28cropped_2%29.jpg",
+    "genre": "Writers & thinkers"
+  },
+  {
+    "name": "Louis Armstrong",
+    "field": "Music",
+    "body": "His inventive trumpet playing helped establish the soloist’s central place in jazz.",
+    "url": "https://en.wikipedia.org/wiki/Louis_Armstrong",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/16/Louis_Armstrong_in_Color_%28restored%29.jpg/330px-Louis_Armstrong_in_Color_%28restored%29.jpg",
+    "imageSource": "https://commons.wikimedia.org/wiki/File:3840px-Louis_Armstrong_in_Color_%28restored%29.jpg",
+    "genre": "Arts & entertainment"
+  },
+  {
+    "name": "Florence Nightingale",
+    "field": "Health & statistics",
+    "body": "She used statistical graphics to argue for better sanitation and hospital care.",
+    "url": "https://en.wikipedia.org/wiki/Florence_Nightingale",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Florence_Nightingale_%28H_Hering_NPG_x82368%29.jpg/330px-Florence_Nightingale_%28H_Hering_NPG_x82368%29.jpg",
+    "imageSource": "https://commons.wikimedia.org/wiki/File:Florence_Nightingale_%28H_Hering_NPG_x82368%29.jpg",
+    "genre": "Science & invention"
+  },
+  {
+    "name": "Jane Goodall",
+    "field": "Primatology",
+    "body": "Her observations of wild chimpanzees documented their use of tools.",
+    "url": "https://en.wikipedia.org/wiki/Jane_Goodall",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/Deputy_Secretary_Higginbottom_Poses_for_a_Photo_With_Dr._Jane_Goodall_and_the_State_Department%27s_Global_Health_Diplomacy_Director_Jordan_in_Washington_%2822365513310%29_%282%29_%28cropped_2%29.jpg/330px-thumbnail.jpg",
+    "imageSource": "https://commons.wikimedia.org/wiki/File:Deputy_Secretary_Higginbottom_Poses_for_a_Photo_With_Dr._Jane_Goodall_and_the_State_Department%27s_Global_Health_Diplomacy_Director_Jordan_in_Washington_%2822365513310%29_%282%29_%28cropped_2%29.jpg",
+    "genre": "Science & invention"
+  },
+  {
+    "name": "Ibn Battuta",
+    "field": "Travel & history",
+    "body": "His journeys across Africa and Asia became the basis of the travel account known as the Rihla.",
+    "url": "https://en.wikipedia.org/wiki/Ibn_Battuta",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9c/Handmade_oil_painting_reproduction_of_Ibn_Battuta_in_Egypt%2C_a_painting_by_Hippolyte_Leon_Benett..jpg/330px-Handmade_oil_painting_reproduction_of_Ibn_Battuta_in_Egypt%2C_a_painting_by_Hippolyte_Leon_Benett..jpg",
+    "imageSource": "https://commons.wikimedia.org/wiki/File:Handmade_oil_painting_reproduction_of_Ibn_Battuta_in_Egypt%2C_a_painting_by_Hippolyte_Leon_Benett..jpg",
+    "genre": "Explorers & pioneers"
+  },
+  {
+    "name": "Srinivasa Ramanujan",
+    "field": "Mathematics",
+    "body": "Largely self-taught, he developed remarkable results in number theory and infinite series.",
+    "url": "https://en.wikipedia.org/wiki/Srinivasa_Ramanujan",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d0/Srinivasa_Ramanujan-Add._MS_a94_version2_%28cropped%29.jpg/330px-Srinivasa_Ramanujan-Add._MS_a94_version2_%28cropped%29.jpg",
+    "imageSource": "https://commons.wikimedia.org/wiki/File:Srinivasa_Ramanujan-Add._MS_a94_version2_%28cropped%29.jpg",
+    "genre": "Science & invention"
+  },
+  {
+    "name": "Toni Morrison",
+    "field": "Literature",
+    "body": "She became the first Black woman to win the Nobel Prize in Literature.",
+    "url": "https://en.wikipedia.org/wiki/Toni_Morrison",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3a/Toni_Morrison.jpg/330px-Toni_Morrison.jpg",
+    "imageSource": "https://commons.wikimedia.org/wiki/File:Toni_Morrison.jpg",
+    "genre": "Writers & thinkers"
+  },
+  {
+    "name": "Satyajit Ray",
+    "field": "Film",
+    "body": "His debut film Pather Panchali launched a career that brought Bengali cinema to worldwide attention.",
+    "url": "https://en.wikipedia.org/wiki/Satyajit_Ray",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dc/Satyajit_Ray_in_New_York_%28cropped%29.jpg/330px-Satyajit_Ray_in_New_York_%28cropped%29.jpg",
+    "imageSource": "https://commons.wikimedia.org/wiki/File:Satyajit_Ray_in_New_York_%28cropped%29.jpg",
+    "genre": "Arts & entertainment"
+  },
+  {
+    "name": "Bessie Coleman",
+    "field": "Aviation",
+    "body": "She trained in France and became the first African-American woman to earn a pilot’s license.",
+    "url": "https://en.wikipedia.org/wiki/Bessie_Coleman",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Bessie_Coleman_in_1923.jpg/330px-Bessie_Coleman_in_1923.jpg",
+    "imageSource": "https://commons.wikimedia.org/wiki/File:Bessie_Coleman_in_1923.jpg",
+    "genre": "Explorers & pioneers"
+  },
+  {
+    "name": "Duke Ellington",
+    "field": "Music",
+    "body": "He led his orchestra for decades while composing works spanning jazz, stage, and concert music.",
+    "url": "https://en.wikipedia.org/wiki/Duke_Ellington",
+    "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/Duke_Ellington_-_publicity.JPG/330px-Duke_Ellington_-_publicity.JPG",
+    "imageSource": "https://commons.wikimedia.org/wiki/File:Duke_Ellington_-_publicity.JPG",
+    "genre": "Arts & entertainment"
+  }
+]

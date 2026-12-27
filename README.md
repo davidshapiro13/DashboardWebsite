@@ -6,8 +6,8 @@ GitHub Pages serves the React/Vite frontend from the `docs/` folder on the `stan
 
 ```sh
 npm ci
-npm run build -- --base=./ --outDir=docs
-touch docs/.nojekyll
+npm run build
+npm run build:pages
 node scripts/test-standalone.mjs
 npx esbuild standalone/index.js --bundle --format=esm --platform=browser --target=es2022 --minify --outfile=standalone/worker.bundle.js
 ```
@@ -25,3 +25,7 @@ The tests use an empty in-memory SQLite database with fake credentials. They exe
 The standalone service allows only the specified Pages origin and custom hostname in CORS. All data endpoints require an owner session or scoped research API key; the research key cannot read or alter the owner planner. Research-only endpoints are `GET /api/requests?due=1`, `POST /api/requests` (complete only), `GET/POST /api/daily`, and `POST /mcp`. The regular owner session can create and hide requests, read daily research, and read/write planner data. The auth API never logs passwords. The temporary Pages site uses a public static shell, not an encrypted HTML document; owner-only data is fetched after sign-in.
 
 The old Worker in `worker/index.js` is reused behind the independent auth guard; never deploy it alone publicly.
+
+## Publishing frontend updates
+
+The live custom domain uses this branch (`standalone-pages`), not `main` or the separate Sites preview. Run `npm run build:pages`, commit the source and rebuilt `docs/` files, and push to `standalone-pages`. The build copies `public/CNAME` and `public/.nojekyll` so hosting settings survive rebuilds. Learning topic preferences stay in the browser; tasks, goals, and completed activities keep the existing account sync.
