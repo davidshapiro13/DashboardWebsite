@@ -34,4 +34,18 @@ The live custom domain uses this branch (`standalone-pages`), not `main` or the 
 
 Planner manages daily task templates (add, edit, pause/resume, remove). Templates are stored in the existing account tasks collection with `kind: daily-template` and are excluded from task lists and counts. Occurrences have deterministic per-template/per-date IDs. Opening the dashboard, or leaving it open through local midnight, adds the current day's occurrences; missed days are not backfilled. Deleting an occurrence preserves a hidden skip marker so it does not reappear that day. Moving one retains its original occurrence identity. Pausing/removing affects future generation and preserves existing tasks. Export includes templates and skip markers. No backend migration is needed.
 
-Run `node --experimental-strip-types scripts/test-recurring.mjs` to verify rollover and deduplication. SMS reminders are not enabled; conditional reminders require a server-side scheduled job plus a configured SMS sender.
+Run `node --experimental-strip-types scripts/test-recurring.mjs` to verify rollover and deduplication. SMS reminders are not enabled; see Nightly reminders for push notifications.
+
+## Nightly reminders
+
+The Notifications page subscribes a device to Web Push. At 9 PM Eastern the Worker's scheduled handler sends one notification per device, only if today's tasks (including daily defaults) are unfinished. On iPhone this requires iOS 16.4 or later and the dashboard added to the Home Screen.
+
+Setup, in this order:
+
+1. Generate one VAPID key pair (`npx web-push generate-vapid-keys`). Keep the private key out of the repository and chats. Replacing the pair later invalidates existing subscriptions, so each device must re-enable reminders.
+2. In the API Worker's settings, add `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` as secrets.
+3. Deploy `standalone/worker.bundle.js`, keeping the existing `DB` binding and secrets. The push tables are created automatically.
+4. Add the Cron Trigger `0 1,2 * * *` (UTC). The two hours cover daylight and standard time; the handler ignores the one that isn't 9 PM Eastern.
+5. Publish the frontend, open Notifications on each device, enable reminders and send a test.
+
+Run `node scripts/test-push.mjs` to verify the reminder logic.

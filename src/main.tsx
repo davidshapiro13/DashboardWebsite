@@ -8,14 +8,15 @@ import {DailyPerson} from './DailyPerson';
 import {LearningTopics} from './LearningTopics';
 import {Auth,useStored,useLogout} from './Auth';
 import {api} from './api';
+import {Notifications} from './Notifications';
 import {ResearchRequests} from './ResearchRequests';
 
 import {addDailyOccurrences,type Task} from './recurringTasks';
 type Goal={id:string;title:string;period:'week'|'month';key:string;done:boolean};
 type Idea={id:string;title:string;category:'travel'|'marketing';description:string;url?:string;status:'new'|'saved'|'dismissed';completedAt?:string};
 type ResearchedEdition={date:string;marketing:{title:string;description:string;url:string};travel:{title:string;description:string;url:string};fact:{title:string;body:string;url:string};updatedAt:string};
-type Page='today'|'planner'|'goals'|'discoveries'|'requests'|'topics'|'archive';
-const pages:Page[]=['today','planner','goals','discoveries','requests','topics','archive'];
+type Page='today'|'planner'|'goals'|'discoveries'|'requests'|'topics'|'notifications'|'archive';
+const pages:Page[]=['today','planner','goals','discoveries','requests','topics','notifications','archive'];
 const currentPage=():Page=>{const value=location.hash.slice(1) as Page;return pages.includes(value)?value:'today'};
 const id=()=>crypto.randomUUID();
 const dateKey=(d:Date)=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
@@ -84,7 +85,7 @@ function App(){
  const pastDates=Array.from(new Set([...tasks.map(t=>t.date),...Object.keys(notes)])).filter(d=>d<today).sort().reverse();
  const recentWins=tasks.filter(t=>t.done&&t.date>=dateKey(shift(now,-6))&&t.date<=today);
  const nextTasks=tomorrowTasks.filter(t=>!t.done);
- const headings:Record<Page,string>={today:'Today',planner:'Planner',goals:'Goals',discoveries:'Discoveries',requests:'Requests',topics:'Learning topics',archive:'Archive'};
+ const headings:Record<Page,string>={today:'Today',planner:'Planner',goals:'Goals',discoveries:'Discoveries',requests:'Requests',topics:'Learning topics',notifications:'Notifications',archive:'Archive'};
  const link=(p:Page,label:string)=> <a className="section-link" href={'#'+p}>{label}</a>;
  const casting=<div className="casting"><h3>Daily casting check</h3><div className="casting-links"><a href="https://www.backstage.com/" target="_blank" rel="noreferrer">Backstage</a><a href="https://actorsaccess.com/" target="_blank" rel="noreferrer">Actors Access</a></div>{!todayTasks.some(t=>t.title==='Check casting opportunities')&&<button className="plain add-casting" onClick={()=>addTask('Check casting opportunities',today)}>+ Add to today's agenda</button>}</div>;
  const todayPlan=<><div className="rubric"><span>Today</span><span className="quiet">{done.length}/{todayTasks.length} done</span></div><h2>Today's agenda</h2>{overdue.length>0&&<div className="rollover"><span>{overdue.length} unfinished from earlier</span><button onClick={()=>setTasks(p=>p.map(t=>!t.kind&&!t.skipped&&!t.done&&t.date<today?{...t,date:today}:t))}>Carry forward</button></div>}<ul className="task-list">{pending.map(t=>row(t,true))}</ul>{!pending.length&&<p className="empty">No unfinished tasks.</p>}<AddForm placeholder="Add to today's agenda" onAdd={title=>addTask(title,today)}/>{done.length>0&&<div className="completed-box"><button className="plain" onClick={()=>setCompleted(!completed)}>{completed?'Hide':'Show'} {done.length} completed {done.length===1?'task':'tasks'}</button>{completed&&<ul className="task-list">{done.map(t=>row(t))}</ul>}</div>}</>;
@@ -109,6 +110,7 @@ function App(){
  {page==='goals'&&<><div className="intro"><h1>Goals</h1><p>Set your intentions for this week and this month.</p></div><div className="goal-grid">{goalPanel('week','This week')}{goalPanel('month','This month')}</div><div className="page-tail">{link('archive','Review past goals')}</div></>}
  {page==='discoveries'&&<><div className="intro"><h1>Discoveries</h1><p>One way to market your work and one travel opportunity every day.</p></div><div className="tabs" aria-label="Discovery filters">{(['new','saved','completed','dismissed'] as const).map(s=><button key={s} className={filter===s?'active':''} aria-pressed={filter===s} onClick={()=>setFilter(s)}>{s==='new'?'Today':s}</button>)}</div><div className="discovery-grid">{filteredIdeas.length?filteredIdeas.map(i=>renderIdea(i)):<section className="discovery-page"><p className="empty">No {filter==='new'?'new':filter} discoveries yet.</p></section>}</div>{filter==='new'&&<p className="discovery-note">{live?'Researched for '+feedDate+'. Open the source links to confirm details before acting.':'Curated suggestions for inspiration. Availability and eligibility are not live-verified.'}</p>}</>}
  {page==='topics'&&<LearningTopics value={learning} onChange={next=>setLearning(()=>next)}/>}
+ {page==='notifications'&&<Notifications/>}
  {page==='requests'&&<ResearchRequests/>}
  {page==='archive'&&<><div className="intro"><h1>History</h1><p>Your completed tasks, earlier plans and daily notes.</p></div>{pastDates.length?pastDates.map(d=><section key={d} className="archive"><div className="rubric"><span>{longDate.format(new Date(d+'T12:00:00'))}</span></div>{notes[d]&&<p className="note-display">{notes[d]}</p>}<ul className="task-list">{tasks.filter(t=>t.date===d).map(t=><li key={t.id}><span>{t.done?'✓':'○'}</span><span>{t.title}</span></li>)}</ul></section>):<div className="archive"><p className="empty">No history yet. Earlier tasks and notes will appear here.</p></div>}<section className="archive"><h2>Past goals</h2>{goals.filter(g=>g.key!==goalKey(g.period)).map(g=><p key={g.id}>{g.period==='month'?'✦':g.done?'✓':'○'} {g.title} · {g.key}</p>)}{!goals.some(g=>g.key!==goalKey(g.period))&&<p className="empty">Your earlier weekly and monthly goals will appear here.</p>}</section></>}
  </main><footer><span>David’s Dashboard</span><span>Private · your changes are saved to your account.</span></footer></div></div>

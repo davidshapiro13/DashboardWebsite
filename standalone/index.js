@@ -1,3 +1,4 @@
+import {pushApi,nightlyReminders} from './push.js';
 import {oauthWrap} from './oauth.js';
 import privateApp from '../worker/index.js';
 const allowed=new Set(['https://dashboard.davidsshapiro.com','https://davidshapiro13.github.io']);
@@ -67,6 +68,7 @@ async function handle(req,env){
  if(p==='/api/logout'&&method==='POST'&&session){
   await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(session).run();return response({ok:true});
  }
+ if(p==='/api/push'&&session)return pushApi(req,env);
  if(p==='/api/state'&&method==='GET'&&session){
   const rows=(await env.DB.prepare('SELECT key,value,revision FROM dashboard_state').all()).results||[];
   return response({data:Object.fromEntries(rows.filter(r=>keys.has(r.key)).map(r=>[r.key,JSON.parse(r.value)])),revisions:Object.fromEntries(rows.map(r=>[r.key,r.revision]))});
@@ -92,9 +94,11 @@ async function handle(req,env){
  }
  return response({error:'Not found'},404);
 }
-export default oauthWrap({async fetch(req,env){
+const app=oauthWrap({async fetch(req,env){
  let res;try{res=await handle(req,env)}catch{res=response({error:'Service temporarily unavailable.'},503)}
  const headers=new Headers(res.headers); const origin=req.headers.get('Origin');
  if(origin&&allowed.has(origin)){headers.set('Access-Control-Allow-Origin',origin);headers.set('Access-Control-Allow-Methods','GET, POST, PUT, OPTIONS');headers.set('Access-Control-Allow-Headers','Authorization, Content-Type');headers.set('Vary','Origin');}
  headers.set('Cache-Control','no-store');return new Response(res.body,{status:res.status,headers});
 }});
+
+export default {...app,async scheduled(event,env,ctx){ctx.waitUntil(nightlyReminders(env,new Date(event.scheduledTime)));}};
