@@ -156,3 +156,5 @@
 .topic-paused,.topics-footer p{font-size:14px;color:var(--muted);margin-top:16px}
 .topics-footer{margin-top:20px}.topics-footer a{margin-top:12px}
 @media(max-width:900px){.topic-groups{grid-template-columns:1fr;gap:24px}}
+
+.recurring-panel{margin-top:20px;padding:22px;background:#edf6f3;border:1px solid #c8dfd6;border-radius:15px}.recurring-panel h2{font-size:22px}.recurring-help{font-size:14px;color:var(--muted);margin:10px 0 12px}.routine-title{flex:1;min-width:0;overflow-wrap:anywhere}.routine-title small{display:block;color:var(--muted);font-size:12px}.recurring-panel .goal-list li{flex-wrap:wrap;gap:14px}.recurring-panel .plain{min-height:36px}@media(max-width:650px){.recurring-panel{padding:16px}}

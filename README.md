@@ -29,3 +29,9 @@ The old Worker in `worker/index.js` is reused behind the independent auth guard;
 ## Publishing frontend updates
 
 The live custom domain uses this branch (`standalone-pages`), not `main` or the separate Sites preview. Run `npm run build:pages`, commit the source and rebuilt `docs/` files, and push to `standalone-pages`. The build copies `public/CNAME` and `public/.nojekyll` so hosting settings survive rebuilds. Learning topic preferences stay in the browser; tasks, goals, and completed activities keep the existing account sync.
+
+## Daily defaults
+
+Planner manages daily task templates (add, edit, pause/resume, remove). Templates are stored in the existing account tasks collection with `kind: daily-template` and are excluded from task lists and counts. Occurrences have deterministic per-template/per-date IDs. Opening the dashboard, or leaving it open through local midnight, adds the current day's occurrences; missed days are not backfilled. Deleting an occurrence preserves a hidden skip marker so it does not reappear that day. Moving one retains its original occurrence identity. Pausing/removing affects future generation and preserves existing tasks. Export includes templates and skip markers. No backend migration is needed.
+
+Run `node --experimental-strip-types scripts/test-recurring.mjs` to verify rollover and deduplication. SMS reminders are not enabled; conditional reminders require a server-side scheduled job plus a configured SMS sender.
