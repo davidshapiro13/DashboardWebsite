@@ -45,7 +45,7 @@ Setup, in this order:
 1. Generate one VAPID key pair (`npx web-push generate-vapid-keys`). Keep the private key out of the repository and chats. Replacing the pair later invalidates existing subscriptions, so each device must re-enable reminders.
 2. In the API Worker's settings, add `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` as secrets.
 3. Deploy `standalone/worker.bundle.js`, keeping the existing `DB` binding and secrets. The push tables are created automatically.
-4. Add the Cron Trigger `0 1,2 * * *` (UTC). The two hours cover daylight and standard time; the handler ignores the one that isn't 9 PM Eastern.
+4. Add the Cron Trigger `0,5,10 1,2 * * *` (UTC). The two hours cover daylight and standard time; the handler ignores the one that isn't 9 PM Eastern. The 9:05 and 9:10 runs retry only sends that failed.
 5. Publish the frontend, open Notifications on each device, enable reminders and send a test.
 
 Run `node scripts/test-push.mjs` to verify the reminder logic.

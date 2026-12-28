@@ -37,6 +37,11 @@ await nightlyReminders(env,new Date('2026-12-29T02:00:00Z'),sender);assert.equal
 sqlite.prepare("UPDATE dashboard_state SET value=? WHERE key='tasks'").run(JSON.stringify([routine]));
 await nightlyReminders(env,new Date('2026-12-30T02:00:00Z'),async()=>410);assert.equal(sqlite.prepare('SELECT count(*) AS n FROM push_subscriptions').get().n,0);
 await call('/api/push','POST',{action:'subscribe',subscription},token);
+let attempts=0;const at=t=>new Date('2026-12-31T02:'+t+':00Z');
+await nightlyReminders(env,at('00'),async()=>{attempts++;throw new Error('network')});assert.equal(attempts,1);
+await nightlyReminders(env,at('05'),async()=>{attempts++;return 503});assert.equal(attempts,2);
+await nightlyReminders(env,at('10'),async()=>{attempts++;return 201});assert.equal(attempts,3);
+await nightlyReminders(env,at('14'),async()=>{attempts++;return 201});assert.equal(attempts,3);
 await call('/api/push','POST',{action:'unsubscribe',subscription},token);
 assert.equal((await (await call('/api/push','POST',{action:'status',subscription},token)).json()).enabled,false);
-console.log('Push owner access, endpoint validation, subscription lifecycle, Eastern DST, nightly timing, recurring defaults, completion filtering, deduplication, and expired-device cleanup passed.');
+console.log('Push owner access, endpoint validation, subscription lifecycle, Eastern DST, nightly timing, recurring defaults, completion filtering, deduplication, failed-send retries, and expired-device cleanup passed.');

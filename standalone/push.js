@@ -68,8 +68,8 @@ export async function pushApi(req,env){
 }
 export async function nightlyReminders(env,date=new Date(),send=sendPush){
  const clock=easternClock(date);
- // Two UTC hours cover both Eastern daylight and standard time; retries during
- // the first quarter-hour are deduplicated by the per-device daily receipt.
+ // Two UTC hours cover both Eastern daylight and standard time. Runs at 9:00,
+ // 9:05 and 9:10 retry only failed sends, using the per-device daily receipt.
  if(!configured(env)||clock.hour!==21||clock.minute>=15)return;
  await initPush(env);
  const stored=await env.DB.prepare("SELECT value FROM dashboard_state WHERE key='tasks'").first();
@@ -77,7 +77,7 @@ export async function nightlyReminders(env,date=new Date(),send=sendPush){
  if(!pending.length)return;
  const result=await env.DB.prepare('SELECT id,subscription FROM push_subscriptions WHERE enabled=1').all();
  for(const device of result.results??[]){
-  const claimed=await env.DB.prepare("INSERT INTO push_deliveries (subscription_id,day,status,updated_at) VALUES (?,?,'sending',?) ON CONFLICT(subscription_id,day) DO NOTHING").bind(device.id,clock.day,date.toISOString()).run();
+  const claimed=await env.DB.prepare("INSERT INTO push_deliveries (subscription_id,day,status,updated_at) VALUES (?,?,'sending',?) ON CONFLICT(subscription_id,day) DO UPDATE SET status='sending',updated_at=excluded.updated_at WHERE push_deliveries.status='failed'").bind(device.id,clock.day,date.toISOString()).run();
   if(!claimed.meta?.changes)continue;
   let status='failed';
   try{
