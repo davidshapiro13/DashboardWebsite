@@ -49,3 +49,52 @@ Setup, in this order:
 5. Publish the frontend, open Notifications on each device, enable reminders and send a test.
 
 Run `node scripts/test-push.mjs` to verify the reminder logic.
+
+
+## Reels dashboard
+
+The Reels tab uses the existing AutomatedContentUpload repository as the single
+source of truth. It displays the actual manifest and publisher state; it does
+not run a second publishing service. The owner can upload videos, select
+platforms, schedule, edit/replace or hold future posts, and inspect per-platform
+results. The browser's current time zone is shown; dates are converted to UTC
+before saving. The original AutoReel/Streamlit uploader still works.
+
+### One-time setup for uploads
+
+The live GitHub Pages frontend will display read-only publishing history until
+the independent Worker is updated. In Cloudflare **Workers & Pages →
+david-dashboard-api**:
+
+1. Deploy the new `standalone/worker.bundle.js` as the Worker script. Preserve
+   the current D1 binding, auth/research secrets, OAuth, and notification cron.
+2. Add an R2 bucket binding named `REELS_MEDIA`, selecting the **existing**
+   bucket used by the AutoReel uploader. Do not create a new bucket or expose
+   any additional bucket publicly.
+3. Set the Worker variable `REELS_PUBLIC_BASE_URL` to the existing R2 video URL
+   base (currently `https://pub-17bd3244bebf4b55af2bbe9d5659f7bc.r2.dev`).
+4. Create a fine-grained GitHub personal access token restricted to
+   `davidshapiro13/AutomatedContentUpload`, with **Contents: Read and write**
+   (and the default metadata permission). No Actions or Workflows permission
+   is needed. Store it directly in Cloudflare as the encrypted secret
+   `REELS_GITHUB_TOKEN`. Never put it in GitHub, client code or chat.
+5. Verify anonymous and research-only requests to `/api/reels` are denied, then
+   sign in to the dashboard. Open Reels and confirm upload is enabled; schedule
+   a real reel only when you intend it to publish.
+
+Uploads are sent as 8 MiB authenticated chunks via the Worker to the existing
+R2 multipart upload API; the original video may be up to 1 GiB. This avoids
+the per-request Cloudflare upload cap. Configure an R2 lifecycle rule to abort
+incomplete multipart uploads if one is abandoned. No extra CORS setup is needed
+for R2 itself because the browser never sends requests straight to the bucket.
+The existing automation handles publication and Instagram size compression.
+
+Manifest writes use the GitHub blob SHA to detect concurrent updates and retry,
+and an upload ID to make a repeated schedule request safe. Editing/holding a
+ready reel is restricted to schedules more than five minutes away to reduce
+races with the publisher. No secret is returned to the frontend. The queue
+remains subject to GitHub Actions' schedule delays.
+
+Run `node scripts/test-reels.mjs` for the owner-only access, multipart upload,
+CSV, optimistic concurrency, idempotency, edit/hold, and status tests. The tests
+use in-memory SQLite and mocked GitHub/R2, never actual uploads.

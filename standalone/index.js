@@ -1,4 +1,5 @@
 import {pushApi,nightlyReminders} from './push.js';
+import {reelsApi} from './reels.js';
 import {oauthWrap} from './oauth.js';
 import privateApp from '../worker/index.js';
 const allowed=new Set(['https://dashboard.davidsshapiro.com','https://davidshapiro13.github.io']);
@@ -43,7 +44,8 @@ async function handle(req,env){
  if(method==='OPTIONS')return new Response(null,{status:204});
  if(p==='/health'&&method==='GET')return response({ready:!!env.DASHBOARD_PASSWORD&&!!env.DB});
  if(!env.DASHBOARD_PASSWORD||!env.DB)return response({error:'Dashboard backend is not configured.'},503);
- if(method==='POST'||method==='PUT'){
+ const reelBinary=method==='PUT'&&/^\/api\/reels\/uploads\/[a-f0-9-]{36}\/parts\/\d+$/.test(p);
+ if((method==='POST'||method==='PUT')&&!reelBinary){
   if(!(req.headers.get('Content-Type')||'').toLowerCase().startsWith('application/json'))return response({error:'JSON required'},415);
   if(Number(req.headers.get('Content-Length')||0)>2000000)return response({error:'Request too large'},413);
  }
@@ -69,6 +71,7 @@ async function handle(req,env){
   await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(session).run();return response({ok:true});
  }
  if(p==='/api/push'&&session)return pushApi(req,env);
+ if(p==='/api/reels'||p.startsWith('/api/reels/'))return session?reelsApi(req,env):response({error:'Owner session required.'},403);
  if(p==='/api/state'&&method==='GET'&&session){
   const rows=(await env.DB.prepare('SELECT key,value,revision FROM dashboard_state').all()).results||[];
   return response({data:Object.fromEntries(rows.filter(r=>keys.has(r.key)).map(r=>[r.key,JSON.parse(r.value)])),revisions:Object.fromEntries(rows.map(r=>[r.key,r.revision]))});
@@ -102,3 +105,4 @@ const app=oauthWrap({async fetch(req,env){
 }});
 
 export default {...app,async scheduled(event,env,ctx){ctx.waitUntil(nightlyReminders(env,new Date(event.scheduledTime)));}};
+
