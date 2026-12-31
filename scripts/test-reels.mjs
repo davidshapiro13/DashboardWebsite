@@ -46,3 +46,21 @@ assert.equal(parseCsv(csv).rows[0].caption,'Rescheduled');assert.equal(parseCsv(
 const normalized=toReelEntries(rows,{posts:{[listed.entries[0].id]:{platforms:{instagram:{success:false,pending:true},youtube:{success:true,external_url:'https://www.youtube.com/watch?v=example'}}}}});
 assert.equal(normalized[0].platforms[0].status,'pending');assert.equal(normalized[0].platforms[1].status,'published');
 console.log('Reels owner-only auth, chunk validation, multipart completion, GitHub conflict and idempotency, CSV captions, edit/hold and status tests passed.');
+const {checkReelsSchedule}=await import('../standalone/reels.js');
+const oldFetch=globalThis.fetch;
+let dispatches=0,runActive=false;
+globalThis.fetch=async(url,options={})=>{
+ if(String(url).includes('/actions/workflows/')){
+  if(String(url).endsWith('/dispatches')){dispatches++;assert.equal(options.method,'POST');return new Response(null,{status:204})}
+  return Response.json({workflow_runs:runActive?[{status:'in_progress'}]:[]});
+ }
+ return oldFetch(url,options);
+};
+let legacy=parseCsv(csv).rows[0];
+assert.equal((await checkReelsSchedule(env)).status,'idle');
+legacy.notes='native-schedule-v1';csv=header+'\r\n'+csvLine(parseCsv(header+'\r\n').header,legacy)+'\r\n';
+assert.equal((await call('/api/reels/edit',{...opts,body:{id:legacy.video_file+'|'+legacy.scheduled_at,hold:true}})).status,409);
+assert.equal((await checkReelsSchedule(env)).status,'dispatched');
+assert.equal(dispatches,1);
+runActive=true;assert.equal((await checkReelsSchedule(env)).status,'already-running');assert.equal(dispatches,1);
+console.log('Advance scheduling lock and backup dispatch tests passed.');

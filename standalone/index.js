@@ -1,5 +1,5 @@
 import {pushApi,nightlyReminders} from './push.js';
-import {reelsApi} from './reels.js';
+import {reelsApi,checkReelsSchedule} from './reels.js';
 import {oauthWrap} from './oauth.js';
 import privateApp from '../worker/index.js';
 const allowed=new Set(['https://dashboard.davidsshapiro.com','https://davidshapiro13.github.io']);
@@ -104,5 +104,5 @@ const app=oauthWrap({async fetch(req,env){
  headers.set('Cache-Control','no-store');return new Response(res.body,{status:res.status,headers});
 }});
 
-export default {...app,async scheduled(event,env,ctx){ctx.waitUntil(nightlyReminders(env,new Date(event.scheduledTime)));}};
+export default {...app,async scheduled(event,env,ctx){if(event.cron==='*/5 * * * *'){ctx.waitUntil(checkReelsSchedule(env,new Date(event.scheduledTime)).then(result=>console.log('Reels schedule:',JSON.stringify(result))));}else{ctx.waitUntil(nightlyReminders(env,new Date(event.scheduledTime)));}}};
 

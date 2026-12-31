@@ -6,17 +6,17 @@ const platforms=['instagram','tiktok','youtube'];
 const name=(p:string)=>({instagram:'Instagram',tiktok:'TikTok',youtube:'YouTube'}[p]||p);
 const fmt=(v:string)=>new Date(v).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 const localDate=(date:Date)=>{const local=new Date(date.getTime()-date.getTimezoneOffset()*60000);return local.toISOString().slice(0,16)};
-const fresh=()=>({caption:'',hashtags:'',scheduledAt:localDate(new Date(Date.now()+3600000)),platforms:[...platforms],instagramCaption:'',tiktokCaption:'',youtubeTitle:'',youtubeDescription:'',youtubePrivacy:'public'});
+const fresh=()=>({caption:'',hashtags:'',scheduledAt:localDate(new Date(Date.now()+3600000)),platforms:[...platforms],instagramCaption:'',tiktokCaption:'',youtubeTitle:'',youtubeDescription:'',youtubePrivacy:'public',nativeSchedule:true});
 type Form=ReturnType<typeof fresh>;
 export function Reels(){
- const [entries,setEntries]=useState<ReelEntry[]>([]),[ready,setReady]=useState(false),[loading,setLoading]=useState(true),[message,setMessage]=useState(''),[error,setError]=useState(''),[form,setForm]=useState<Form>(fresh),[file,setFile]=useState<File|null>(null),[editing,setEditing]=useState<ReelEntry|null>(null),[busy,setBusy]=useState(false),[progress,setProgress]=useState(0),[uploadedId,setUploadedId]=useState(''),[showHistory,setShowHistory]=useState(false);
+ const [entries,setEntries]=useState<ReelEntry[]>([]),[ready,setReady]=useState(false),[nativeAvailable,setNativeAvailable]=useState(false),[loading,setLoading]=useState(true),[message,setMessage]=useState(''),[error,setError]=useState(''),[form,setForm]=useState<Form>(fresh),[file,setFile]=useState<File|null>(null),[editing,setEditing]=useState<ReelEntry|null>(null),[busy,setBusy]=useState(false),[progress,setProgress]=useState(0),[uploadedId,setUploadedId]=useState(''),[showHistory,setShowHistory]=useState(false);
  const fileInput=useRef<HTMLInputElement>(null),formRef=useRef<HTMLDivElement>(null);
  const [advanced,setAdvanced]=useState(false);
  const tz=Intl.DateTimeFormat().resolvedOptions().timeZone;
  async function refresh(){
   setLoading(true);
   try{
-   const data=await jsonApi('/api/reels');setEntries(data.entries);setReady(data.ready===true);setError('');
+   const data=await jsonApi('/api/reels');setEntries(data.entries);setReady(data.ready===true);setNativeAvailable(data.nativeScheduling===true);setError('');
   }catch{
    // Existing media manifest/state are already public, so show a read-only
    // preview during the one-time Worker configuration. Never expose auth tokens.
@@ -29,7 +29,7 @@ export function Reels(){
  function reset(){setEditing(null);setFile(null);setUploadedId('');setForm(fresh());setProgress(0);setAdvanced(false);if(fileInput.current)fileInput.current.value=''}
  function selectFile(next:File|null){setFile(next);setUploadedId('');setProgress(0);setMessage('')}
  function edit(entry:ReelEntry){
-  setEditing(entry);setFile(null);setUploadedId('');setProgress(0);setForm({caption:entry.caption,hashtags:entry.hashtags,scheduledAt:localDate(new Date(entry.scheduledAt)),platforms:entry.platforms.map(x=>x.platform),instagramCaption:entry.instagramCaption,tiktokCaption:entry.tiktokCaption,youtubeTitle:entry.youtubeTitle,youtubeDescription:entry.youtubeDescription,youtubePrivacy:entry.youtubePrivacy});setAdvanced(false);setError('');setMessage('');if(fileInput.current)fileInput.current.value='';formRef.current?.scrollIntoView({behavior:'smooth',block:'start'})
+  setEditing(entry);setFile(null);setUploadedId('');setProgress(0);setForm({caption:entry.caption,hashtags:entry.hashtags,scheduledAt:localDate(new Date(entry.scheduledAt)),platforms:entry.platforms.map(x=>x.platform),instagramCaption:entry.instagramCaption,tiktokCaption:entry.tiktokCaption,youtubeTitle:entry.youtubeTitle,youtubeDescription:entry.youtubeDescription,youtubePrivacy:entry.youtubePrivacy,nativeSchedule:false});setAdvanced(false);setError('');setMessage('');if(fileInput.current)fileInput.current.value='';formRef.current?.scrollIntoView({behavior:'smooth',block:'start'})
  }
  async function upload(video:File){
   if(uploadedId)return uploadedId;
@@ -55,7 +55,7 @@ export function Reels(){
    const date=new Date(form.scheduledAt);if(!Number.isFinite(date.getTime())||date.getTime()<Date.now()+30_000)throw Error('Choose a future publication time.');
    if(!editing&&!file&&!uploadedId)throw Error('Choose a video first.');
    const id=file?await upload(file):uploadedId;
-   const payload={...form,scheduledAt:date.toISOString(),...(id?{uploadId:id}:{}),...(editing?{id:editing.id}:{})};
+   const payload={...form,nativeSchedule:!editing&&nativeAvailable&&form.nativeSchedule,scheduledAt:date.toISOString(),...(id?{uploadId:id}:{}),...(editing?{id:editing.id}:{})};
    await jsonApi(editing?'/api/reels/edit':'/api/reels/schedule','POST',payload);
    setMessage(editing?'Scheduled reel updated.':'Video uploaded and scheduled.');reset();await refresh();
   }catch(e){setError(e instanceof Error?e.message:'Could not save reel.')}
@@ -67,10 +67,11 @@ export function Reels(){
  }
  const upcoming=entries.filter(e=>e.status==='ready'||e.status==='hold').sort((a,b)=>Date.parse(a.scheduledAt)-Date.parse(b.scheduledAt));
  const history=entries.filter(e=>e.status!=='ready'&&e.status!=='hold');
- const isEditable=(e:ReelEntry)=>e.status==='hold'||(e.status==='ready'&&Date.parse(e.scheduledAt)>Date.now()+5*60000);
+ const isEditable=(e:ReelEntry)=>!e.nativeSchedule&&(e.status==='hold'||(e.status==='ready'&&Date.parse(e.scheduledAt)>Date.now()+5*60000));
  const renderReel=(entry:ReelEntry)=><article className="reel-item" key={entry.id}>
    <div className="reel-item-heading"><div><h3>{entry.caption||entry.file}</h3><p className="reel-meta">{fmt(entry.scheduledAt)} · {entry.file}</p></div><span className={'reel-state state-'+entry.status}>{entry.status==='ready'?'Queued':entry.status==='hold'?'On hold':entry.status}</span></div>
-   <div className="reel-platforms">{entry.platforms.map(p=><div className="reel-platform" key={p.platform}><span>{name(p.platform)}</span>{p.url&&p.status==='published'?<a href={p.url} target="_blank" rel="noreferrer" className="reel-platform-status published">Published ↗</a>:<span className={'reel-platform-status '+p.status}>{({published:'Published',recorded:'Recorded success',pending:'Processing',failed:'Failed',hold:'On hold',scheduled:'Scheduled'}[p.status]||p.status)}</span>}{p.error&&p.status==='failed'&&<details className="reel-error-detail"><summary>Details</summary><span>{p.error}</span></details>}</div>)}</div>
+   <div className="reel-platforms">{entry.platforms.map(p=><div className="reel-platform" key={p.platform}><span>{name(p.platform)}</span>{p.url&&p.status==='published'?<a href={p.url} target="_blank" rel="noreferrer" className="reel-platform-status published">Published ↗</a>:<span className={'reel-platform-status '+p.status}>{({published:'Published',recorded:'Recorded success',pending:'Processing',failed:'Failed',hold:'On hold',scheduled:'Queued','platform-scheduled':'Scheduled on platform'}[p.status]||p.status)}</span>}{p.error&&p.status==='failed'&&<details className="reel-error-detail"><summary>Details</summary><span>{p.error}</span></details>}</div>)}</div>
+   {entry.nativeSchedule&&entry.status==='ready'&&<p className="reel-meta">Advance scheduling · locked to prevent duplicate or outdated posts.</p>}
    {ready&&isEditable(entry)&&<div className="reel-actions"><button className="plain" disabled={busy} onClick={()=>edit(entry)}>Edit / replace</button>{entry.status==='ready'&&<button className="plain" disabled={busy} onClick={()=>void hold(entry)}>Hold</button>}</div>}
   </article>;
  return <div className="reels-page"><div className="intro"><h1>Reels</h1><p>Upload, schedule and track your videos.</p></div>
@@ -85,6 +86,7 @@ export function Reels(){
  <label>Hashtags<input type="text" value={form.hashtags} onChange={e=>field('hashtags',e.target.value)} placeholder="#travel #boston" disabled={!ready||busy}/></label>
  <fieldset disabled={!ready||busy}><legend>Publish to</legend><div className="reel-platform-choice">{platforms.map(p=><label key={p}><input type="checkbox" checked={form.platforms.includes(p)} onChange={e=>field('platforms',e.target.checked?[...form.platforms,p]:form.platforms.filter(x=>x!==p))}/>{name(p)}</label>)}</div></fieldset>
  <label>Scheduled date & time<input type="datetime-local" required value={form.scheduledAt} onChange={e=>field('scheduledAt',e.target.value)} disabled={!ready||busy}/><small>Time zone: {tz}</small></label>
+ {!editing&&nativeAvailable&&<label className="reel-advanced"><span><input type="checkbox" checked={form.nativeSchedule} onChange={e=>field('nativeSchedule',e.target.checked)} disabled={!ready||busy}/> Schedule directly with platforms</span><small>Recommended for accuracy. This locks dashboard editing and holding; turn off if you need to edit later.</small></label>}
  <button type="button" className="plain reel-advanced" onClick={()=>setAdvanced(!advanced)} disabled={!ready||busy}>{advanced?'Hide':'Show'} platform-specific captions</button>
  {advanced&&<div className="reel-advanced-fields"><label>Instagram caption<textarea rows={2} value={form.instagramCaption} onChange={e=>field('instagramCaption',e.target.value)} placeholder="Uses default caption if blank"/></label><label>TikTok caption<textarea rows={2} value={form.tiktokCaption} onChange={e=>field('tiktokCaption',e.target.value)} placeholder="Uses default caption if blank"/></label><label>YouTube title<input maxLength={100} value={form.youtubeTitle} onChange={e=>field('youtubeTitle',e.target.value)}/></label><label>YouTube description<textarea rows={2} value={form.youtubeDescription} onChange={e=>field('youtubeDescription',e.target.value)}/></label><label>YouTube privacy<select value={form.youtubePrivacy} onChange={e=>field('youtubePrivacy',e.target.value)}><option value="public">Public</option><option value="unlisted">Unlisted</option><option value="private">Private</option></select></label></div>}
  <button className="reel-primary" disabled={!ready||busy}>{busy?'Working…':editing?'Save changes':'Upload & schedule'}</button>
