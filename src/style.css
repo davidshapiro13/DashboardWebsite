@@ -170,3 +170,21 @@
 @media(max-width:760px){.reels-layout{grid-template-columns:1fr;gap:15px}.reel-panel{padding:15px}.reel-overview{gap:14px;padding:12px}.reel-overview>div{min-width:60px}.reel-form input:not([type=checkbox]),.reel-form textarea,.reel-form select{font-size:16px}.reel-platform-choice label{padding:10px}}
 
 .dated-reminders{margin-bottom:18px}.dated-reminders .section-heading{margin-bottom:4px}.reminder-list{margin-top:14px}.reminder-detail{min-width:0;flex:1;display:grid;gap:3px;overflow-wrap:anywhere}.reminder-detail small{font-size:13px;color:var(--muted)}.reminder-list .plain{flex-shrink:0;padding:8px 3px}.reminder-form .request-primary{border:0;cursor:pointer}.reminder-list .completed .reminder-detail small{text-decoration:none}@media(max-width:650px){.notification-card{padding:17px}.reminder-list li{gap:7px}.reminder-list .plain{font-size:13px}}
+
+/* An unscheduled holding area deliberately sits next to the daily agenda. */
+.soon-panel{background:#f1f6fa;border:1px solid #d3e3ec;border-radius:12px;padding:16px;min-width:0}
+.front-focus .soon-panel{margin-top:18px}
+.soon-panel h2{font-size:19px;margin:0}
+.soon-hint{color:var(--muted);font-size:13px;margin:8px 0}
+.soon-list li{gap:7px}
+.soon-title{flex:1;min-width:0;overflow-wrap:anywhere;cursor:grab}
+.drag-grip{font-size:23px;line-height:1;color:var(--muted);cursor:grab;user-select:none;padding:5px 2px}
+.dragging{opacity:.5}
+.soon-move{flex-shrink:0;background:white;border:1px solid #bfd7e7;border-radius:7px;color:var(--accent);font-size:13px;font-weight:650;padding:8px 9px;white-space:nowrap}
+.soon-move:hover{background:var(--light)}
+.soon-list .task-menu summary{padding:0 4px}
+.today-drop{border:1px solid transparent;border-radius:9px;min-height:48px;transition:background .15s,border .15s}
+.today-drop.drop-active{background:#e4f4ee;border:1px dashed #358c79}
+.drop-hint{color:#245f52;font-size:13px;font-weight:600;text-align:center;border:1px dashed #9abeb3;border-radius:7px;padding:12px;margin:5px}
+.planner-side{display:grid;align-content:start;gap:18px;min-width:0}
+@media(max-width:650px){.soon-panel{padding:12px}.soon-move{min-height:40px}.planner-side{gap:12px}}

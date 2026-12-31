@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {backlogDate,isBacklog,scheduleBacklog,deferTask,addDailyOccurrences} from '../src/recurringTasks.ts';
+const t={id:'a',title:'Plan an outing',date:backlogDate,kind:'backlog',done:false};
+const dated={id:'b',title:'Another task',date:'2027-01-01',done:false};
+const reminder={...dated,id:'r',reminder:true};
+const recurring={...dated,id:'d',routineId:'routine'};
+const rows=[t,dated,reminder,recurring];
+assert.equal(addDailyOccurrences(rows,'2027-01-01'),rows);
+assert.deepEqual(rows.filter(isBacklog),[t]);
+const scheduled=scheduleBacklog(rows,'a','2027-01-01');
+assert.equal(scheduled.filter(isBacklog).length,0);
+assert.deepEqual(scheduled.at(-1),{...t,kind:undefined,date:'2027-01-01'});
+assert.equal(scheduleBacklog(scheduled,'a','2027-01-01'),scheduled);
+assert.deepEqual(deferTask(scheduled,'a').at(-1),t);
+assert.deepEqual(deferTask(rows,'r'),rows);
+assert.deepEqual(deferTask(rows,'d'),rows);
+console.log('Backlog scheduling, idempotence, deferral and protections passed.');
