@@ -98,3 +98,7 @@ remains subject to GitHub Actions' schedule delays.
 Run `node scripts/test-reels.mjs` for the owner-only access, multipart upload,
 CSV, optimistic concurrency, idempotency, edit/hold, and status tests. The tests
 use in-memory SQLite and mocked GitHub/R2, never actual uploads.
+
+### Dated reminders
+
+The Reminders tab (existing `#notifications` link) supports dated, account-synced reminders. They are stored in the authenticated task collection with `reminder: true` and appear on their due date in Today and Planner. They are inserted first in the collection so upcoming reminders appear near the front of the existing nightly notification summary. On enabled devices, incomplete reminders are included in the 9 PM Eastern push on their date; completing or removing a reminder prevents that push. No new Worker deployment is required.

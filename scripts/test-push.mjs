@@ -42,6 +42,20 @@ await nightlyReminders(env,at('00'),async()=>{attempts++;throw new Error('networ
 await nightlyReminders(env,at('05'),async()=>{attempts++;return 503});assert.equal(attempts,2);
 await nightlyReminders(env,at('10'),async()=>{attempts++;return 201});assert.equal(attempts,3);
 await nightlyReminders(env,at('14'),async()=>{attempts++;return 201});assert.equal(attempts,3);
+// Dated reminders stored through the ordinary authenticated tasks API are delivered
+// on their Eastern due date, with their title first in the nightly summary.
+const dated={id:'renewal',title:'Renew GitHub token',date:'2027-03-15',done:false,reminder:true};
+const taskData=[dated,{id:'a',title:'A',date:dated.date,done:false},{id:'b',title:'B',date:dated.date,done:false},{id:'c',title:'C',date:dated.date,done:false}];
+assert.equal((await call('/api/state','PUT',{key:'tasks',value:taskData,revision:1},token)).status,200);
+assert.deepEqual(unfinishedToday(taskData,'2027-03-14'),[]);
+assert.equal(unfinishedToday(taskData,dated.date)[0].title,dated.title);
+assert.equal(unfinishedToday([{...dated,done:true}],dated.date).length,0);
+let datedSent=[];
+await nightlyReminders(env,new Date('2027-03-15T01:00:00Z'),async(_e,_s,message)=>{datedSent.push(message);return 201});
+assert.equal(datedSent.length,0);
+await nightlyReminders(env,new Date('2027-03-16T01:00:00Z'),async(_e,_s,message)=>{datedSent.push(message);return 201});
+assert.equal(datedSent.length,1);assert.match(datedSent[0].body,/^Renew GitHub token/);
 await call('/api/push','POST',{action:'unsubscribe',subscription},token);
 assert.equal((await (await call('/api/push','POST',{action:'status',subscription},token)).json()).enabled,false);
 console.log('Push owner access, endpoint validation, subscription lifecycle, Eastern DST, nightly timing, recurring defaults, completion filtering, deduplication, failed-send retries, and expired-device cleanup passed.');
+
