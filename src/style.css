@@ -190,3 +190,5 @@
 @media(max-width:650px){.soon-panel{padding:12px}.soon-move{min-height:40px}.planner-side{gap:12px}}
 
 .feature.social .idea-symbol{background:#f8e8d8;color:#915720}
+
+.entertainment-card{margin-top:18px}.entertainment-symbol{background:#f3e3e9;color:#934c66}.entertainment-meta{font-size:13px;font-weight:650;color:#934c66;margin:7px 0}.entertainment-meta span{font-weight:400;color:var(--muted)}.entertainment-description{color:var(--muted);line-height:1.55;margin:6px 0 12px;white-space:pre-wrap}.entertainment-preferences{border-top:1px solid var(--border);padding-top:14px}.entertainment-preferences textarea{min-height:84px}.entertainment-history{margin-top:14px;border-top:1px solid var(--border);padding-top:12px}.entertainment-history summary{cursor:pointer;color:var(--accent);font-weight:650}.entertainment-history>div{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:14px}.entertainment-history>div span{color:var(--muted)}.entertainment-history a{margin-left:auto}

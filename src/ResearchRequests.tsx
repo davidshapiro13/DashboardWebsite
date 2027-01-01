@@ -1,12 +1,13 @@
 import React,{useEffect,useState} from 'react';
 import {api} from './api';
+import {entertainmentPrefix} from './entertainment';
 type ResearchRequest={id:string;question:string;dueDate:string;status:'pending'|'completed'|'cancelled'|'archived';result?:string|null;sources:{title:string;url:string}[];createdAt:string;completedAt?:string|null};
 function easternDate(){return new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}
 function tomorrow(date:string){const d=new Date(date+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+1);return d.toISOString().slice(0,10)}
 function pretty(date:string){return new Intl.DateTimeFormat(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}).format(new Date(date+'T12:00:00Z'))}
 export function ResearchRequests(){
  const [today,setToday]=useState(easternDate),[date,setDate]=useState(()=>tomorrow(easternDate())),[question,setQuestion]=useState(''),[items,setItems]=useState<ResearchRequest[]>([]),[state,setState]=useState<'loading'|'ready'|'error'>('loading'),[saving,setSaving]=useState(false),[message,setMessage]=useState(''),[requestId,setRequestId]=useState(()=>crypto.randomUUID());
- async function refresh(){try{const r=await api('/api/requests',{cache:'no-store'}),data=await r.json();if(!r.ok)throw new Error(data.error);setToday(data.today);setItems(data.requests);setState('ready')}catch{setState('error')}}
+ async function refresh(){try{const r=await api('/api/requests',{cache:'no-store'}),data=await r.json();if(!r.ok)throw new Error(data.error);setToday(data.today);setItems(data.requests.filter((item:ResearchRequest)=>!item.question.startsWith(entertainmentPrefix)));setState('ready')}catch{setState('error')}}
  useEffect(()=>{void refresh();const timer=setInterval(refresh,60000);return()=>clearInterval(timer)},[]);
  async function send(payload:Record<string,unknown>){const r=await api('/api/requests',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const data=await r.json();if(!r.ok)throw new Error(data.error||'Request could not be saved');return data.saved as ResearchRequest}
  async function submit(e:React.FormEvent){e.preventDefault();if(saving||!question.trim())return;setSaving(true);setMessage('');try{const saved=await send({action:'create',id:requestId,question:question.trim(),dueDate:date});setItems(old=>[saved,...old.filter(x=>x.id!==saved.id)]);setQuestion('');setRequestId(crypto.randomUUID());setMessage('Request scheduled for '+pretty(saved.dueDate)+'.');void refresh()}catch(e){setMessage(e instanceof Error?e.message:'Could not save request. Try again.')}finally{setSaving(false)}}
