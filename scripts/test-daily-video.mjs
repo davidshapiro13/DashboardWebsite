@@ -5,6 +5,8 @@ const db=new DatabaseSync(':memory:');
 const DB={prepare(sql){const stmt=db.prepare(sql);let args=[];return{bind(...v){args=v;return this},first:async()=>stmt.get(...args),all:async()=>({results:stmt.all(...args)}),run:async()=>({meta:{changes:Number(stmt.run(...args).changes)}})}},batch:async st=>Promise.all(st.map(x=>x.run()))};
 const config={profileId:'private-profile',instagram:'new-ig',tiktok:'new-tt'};
 const env={DB,DASHBOARD_PASSWORD:'password-for-tests',RESEARCH_API_KEY:'research-key-000000000000000000000000000000000',DAILY_VIDEO_ZERNIO_KEY:'separate-test-key'};
+const archiveObjects=new Map();let archiveFail=false;
+env.DAILY_VIDEO_ARCHIVE={put:async(key,video)=>{if(archiveFail)throw Error('storage failure');archiveObjects.set(key,video);return {}},head:async key=>archiveObjects.has(key)?{size:archiveObjects.get(key).size}:null,get:async key=>archiveObjects.has(key)?{body:archiveObjects.get(key).stream(),size:archiveObjects.get(key).size}:null};
 let posts=0,upload=0,stale=false;
 const ytChannel='UC'+'a'.repeat(22),oldChannel='UC'+'b'.repeat(22),ytVideo='a1234567890';let ytWrong=false,ytUploads=0,ytFail=false;
 const accounts=['instagram','tiktok'].map(p=>({platform:p,id:config[p],profileId:config.profileId,username:'test-'+p,isActive:true}));
@@ -15,7 +17,7 @@ globalThis.fetch=async (url,opts={})=>{
  if(url==='https://www.googleapis.com/upload/youtube/v3/videos?upload_id=mock'){ytUploads++;assert.equal(opts.method,'PUT');assert.equal(opts.headers.Authorization,'Bearer new-access');return ytFail?new Response('',{status:503}):Response.json({id:ytVideo,snippet:{channelId:ytChannel},status:{uploadStatus:'uploaded',privacyStatus:'public'}})}
  if(url==='https://www.googleapis.com/youtube/v3/videos?part=snippet,status&id='+ytVideo){return Response.json({items:[{id:ytVideo,snippet:{channelId:ytChannel},status:{uploadStatus:'processed',privacyStatus:'public'}}]})}
  if(url==='https://zernio.com/api/v1/accounts'){assert.equal(opts.headers.Authorization,'Bearer separate-test-key');return Response.json({accounts:stale?accounts.filter(x=>x.platform!=='instagram').concat({platform:'instagram',id:'old-ig',profileId:'old-profile'}):accounts})}
- if(url==='https://api.zernio.com/v2/media/uploads')return Response.json({id:'upload123',uploadUrl:'https://upload.example.invalid/secret'});
+ if(url==='https://api.zernio.com/v2/media/uploads'){assert.ok(archiveObjects.size>0);return Response.json({id:'upload123',uploadUrl:'https://upload.example.invalid/secret'});}
  if(url==='https://upload.example.invalid/secret'){upload++;assert.equal(opts.headers['Content-Type'],'video/mp4');return new Response('')}
  if(url.endsWith('/uploads/upload123/complete'))return Response.json({url:'https://media.example.invalid/random-video.mp4'});
  if(url==='https://api.zernio.com/v2/posts'){posts++;const b=JSON.parse(opts.body);assert.ok(b.publishNow);assert.deepEqual(b.platforms.map(x=>x.accountId),['new-ig','new-tt']);assert.equal(b.platforms[1].platformOptions.expressConsentGiven,true);assert.ok(opts.headers['Idempotency-Key']);return Response.json({id:'post1',platforms:b.platforms.map(p=>({platform:p.platform,status:'pending'}))},{status:202})}
@@ -57,4 +59,9 @@ assert.equal((await call('/api/daily-video/publish',token,f3(id3))).status,409);
 let h3=await (await call('/api/daily-video',token)).json();assert.equal(h3.history.find(r=>r.id===id3).status,'published');assert.equal(h3.history.find(r=>r.id===id3).results.length,3);assert.equal(h3.history.find(r=>r.id===id).results.length,2);
 ytFail=true;const id4=crypto.randomUUID();const partial=await (await call('/api/daily-video/publish',token,f3(id4))).json();assert.equal(partial.status,'partial');assert.equal(posts,3);assert.equal(ytUploads,2);
 h3=await (await call('/api/daily-video',token)).json();assert.equal(h3.history.find(r=>r.id===id4).status,'needs review');assert.equal(h3.history.find(r=>r.id===id4).results.find(r=>r.platform==='youtube').status,'needs review');
+assert.ok(h3.archive.find(a=>a.id===id4));assert.equal(h3.archive.length,3);
+assert.equal((await call('/api/daily-video/archive/'+id3)).status,401);
+assert.equal((await call('/api/daily-video/archive/'+id3,env.RESEARCH_API_KEY)).status,403);
+const download=await call('/api/daily-video/archive/'+id3,token);assert.equal(download.status,200);assert.equal(await download.text(),'mock');assert.ok(download.headers.get('Content-Disposition').includes('.mp4'));
+archiveFail=true;const id5=crypto.randomUUID();assert.equal((await call('/api/daily-video/publish',token,f3(id5))).status,503);assert.equal(posts,3);assert.equal(ytUploads,2);
 console.log('Daily video owner auth, strict dedicated routing, consent, duplicate protection, and publication status passed.');

@@ -18,7 +18,7 @@ export function drawFrame(ctx:CanvasRenderingContext2D,video:HTMLVideoElement,ca
  for(const word of caption.trim().split(/\s+/)){if(line&&ctx.measureText(line+' '+word).width>w-100){lines.push(line);line=word}else line+=(line?' ':'')+word}
  if(line)lines.push(line);
  const height=lines.length*52+32,y=115;
- ctx.fillStyle='rgba(0,0,0,.75)';ctx.fillRect(28,y,w-56,height);
+ ctx.fillStyle='rgba(0,0,0,.75)';ctx.beginPath();ctx.roundRect(28,y,w-56,height,24);ctx.fill();
  ctx.fillStyle='#fff';lines.forEach((l,i)=>ctx.fillText(l,w/2,y+16+26+i*52,w-100));
 }
 export async function renderVideo(source:Blob,caption:string){

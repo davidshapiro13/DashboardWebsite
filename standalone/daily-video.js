@@ -43,6 +43,7 @@ async function init(env){
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS daily_video_posts (id TEXT PRIMARY KEY, day TEXT NOT NULL, created INTEGER NOT NULL, title TEXT NOT NULL, caption TEXT NOT NULL, status TEXT NOT NULL, external_id TEXT, results TEXT NOT NULL DEFAULT '[]')").run();
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS daily_video_config (id INTEGER PRIMARY KEY, value TEXT NOT NULL)").run();
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS daily_video_youtube (id TEXT PRIMARY KEY, channel_id TEXT NOT NULL, status TEXT NOT NULL, video_id TEXT)").run();
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS daily_video_archive (id TEXT PRIMARY KEY, day TEXT NOT NULL, title TEXT NOT NULL, filename TEXT NOT NULL, size INTEGER NOT NULL, created INTEGER NOT NULL)").run();
 }
 const rows=async env=>(await env.DB.prepare('SELECT id,day,created,title,caption,status,external_id,results FROM daily_video_posts ORDER BY created DESC LIMIT 366').all()).results||[];
 function normalized(post){
@@ -78,10 +79,30 @@ function mergedHistory(list,yt){
   return {...row,status,results:legs};
  });
 }
+const archiveKey=id=>'daily-video/'+id+'.mp4';
+const archiveName=(date,title,id)=>date+'-'+(title.normalize('NFKD').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,60)||'video')+'-'+id.slice(0,8)+'.mp4';
+async function archiveRows(env){return (await env.DB.prepare('SELECT id,day,title,filename,size,created FROM daily_video_archive ORDER BY created DESC').all()).results||[]}
+async function archiveVideo(env,id,video,title,date){
+ check(env.DAILY_VIDEO_ARCHIVE,'Private video storage is not configured. Nothing was posted.',503);
+ const filename=archiveName(date,title,id);
+ await env.DAILY_VIDEO_ARCHIVE.put(archiveKey(id),video,{httpMetadata:{contentType:'video/mp4',cacheControl:'private, no-store'}});
+ const saved=await env.DAILY_VIDEO_ARCHIVE.head(archiveKey(id));
+ check(saved&&saved.size===video.size,'Private backup could not be verified. Nothing was posted.',503);
+ await env.DB.prepare('INSERT INTO daily_video_archive (id,day,title,filename,size,created) VALUES (?,?,?,?,?,?)').bind(id,date,title,filename,video.size,Date.now()).run();
+}
 export async function dailyVideoApi(req,env){
  try{
   const path=new URL(req.url).pathname;
   await init(env);
+  const download=path.match(/^\/api\/daily-video\/archive\/([a-f0-9-]{36})$/);
+  if(download&&req.method==='GET'){
+   check(env.DAILY_VIDEO_ARCHIVE,'Private video storage is not configured.',503);
+   const entry=await env.DB.prepare('SELECT filename,size FROM daily_video_archive WHERE id=?').bind(download[1]).first();
+   check(entry,'Archived video not found.',404);
+   const object=await env.DAILY_VIDEO_ARCHIVE.get(archiveKey(download[1]));
+   check(object&&object.size===entry.size,'Archived video is unavailable.',404);
+   return new Response(object.body,{headers:{'Content-Type':'video/mp4','Content-Length':String(object.size),'Content-Disposition':'attachment; filename="'+entry.filename+'"','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
+  }
   const c=await config(env),pin=await youtubePin(env),wantYouTube=!!pin||youtubeRequested(env);
   if(path==='/api/daily-video'&&req.method==='GET'){
    let accounts=[],pendingAccounts=[],pendingYouTube=null,error='';
@@ -92,7 +113,7 @@ export async function dailyVideoApi(req,env){
     catch(e){error=error||e.message||'Could not verify YouTube.'}
    }
    const history=mergedHistory(await rows(env),await ytRows(env));
-   return json({ready:accounts.length===platforms.length+(wantYouTube?1:0)&&!error,accounts,pendingAccounts,pendingYouTube,history,day:day(),error});
+   return json({ready:accounts.length===platforms.length+(wantYouTube?1:0)&&!error&&!!env.DAILY_VIDEO_ARCHIVE,accounts,pendingAccounts,pendingYouTube,history,archive:await archiveRows(env),archiveReady:!!env.DAILY_VIDEO_ARCHIVE,day:day(),error:error||(!env.DAILY_VIDEO_ARCHIVE?'Private video storage is not configured yet.':'')});
   }
   if(path==='/api/daily-video/confirm-accounts'&&req.method==='POST'){
    check(!c,'Destinations are already locked.',409);
@@ -112,6 +133,7 @@ export async function dailyVideoApi(req,env){
   }
   check(c,'Confirm the dedicated publishing accounts before posting.',503);
   if(path==='/api/daily-video/publish'&&req.method==='POST'){
+   check(env.DAILY_VIDEO_ARCHIVE,'Private video storage is not configured. Nothing was posted.',503);
    const form=await req.formData(),id=String(form.get('id')||''),caption=String(form.get('caption')||'').trim(),title=String(form.get('title')||'').trim(),video=form.get('video');
    check(/^[a-f0-9-]{36}$/.test(id)&&title.length>0&&title.length<=100&&caption.length<=2200&&form.get('consent')==='yes','Complete the title and confirm the preview and public posting.');
    check(video&&typeof video!=='string'&&video.type==='video/mp4'&&video.size>0&&video.size<=MAX,'Choose an MP4 video up to 45 MiB.');
@@ -126,11 +148,13 @@ export async function dailyVideoApi(req,env){
    }
    // User must confirm the exact displayed targets; a changed account configuration blocks publishing.
    check(form.get('targets')===JSON.stringify(accounts),'Account destinations changed. Refresh and confirm the new accounts.',409);
-   const claimed=await env.DB.prepare("INSERT INTO daily_video_posts (id,day,created,title,caption,status) VALUES (?,?,?,?,?,'uploading') ON CONFLICT(id) DO NOTHING").bind(id,day(),Date.now(),title,caption).run();
+   const date=day();
+   const claimed=await env.DB.prepare("INSERT INTO daily_video_posts (id,day,created,title,caption,status) VALUES (?,?,?,?,?,'uploading') ON CONFLICT(id) DO NOTHING").bind(id,date,Date.now(),title,caption).run();
    if(!claimed.meta?.changes)return json({error:'This attempt already exists. Check history.'},409);
    if(y)await env.DB.prepare("INSERT INTO daily_video_youtube (id,channel_id,status) VALUES (?,?,'waiting')").bind(id,y.account.accountId).run();
    let submitting=false;
    try{
+    await archiveVideo(env,id,video,title,date);
     const media=await z(env,'media/uploads','POST',{filename:id+'.mp4',contentType:'video/mp4',size:video.size},id+'-media');
     check(media.id&&typeof media.uploadUrl==='string'&&new URL(media.uploadUrl).protocol==='https:','Media upload could not be prepared.',502);
     const upload=await fetch(media.uploadUrl,{method:'PUT',headers:{'Content-Type':'video/mp4'},body:video,redirect:'error'});

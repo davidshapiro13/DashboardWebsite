@@ -121,6 +121,7 @@ No daily video media, account handles, captions, tokens or publishing history
 are written to either GitHub repository. The Worker uses dedicated Zernio
 credentials and stores private status in D1. Zernio temporarily hosts media
 for delivery; the finished posts are public and may be recommended to acquaintances.
+Bind a dedicated, non-public Standard R2 bucket as `DAILY_VIDEO_ARCHIVE` (never use the public Reels bucket). Finished MP4s are saved and verified before publishing; archive failure blocks posting. Only owner sessions can download the saved clips. Desktop browsers with directory-picker support can download all clips into a local folder. Drafts and unsubmitted raw footage remain on the device.
 
 Setup: use a dedicated Zernio account with only the new Instagram and TikTok
 accounts. Never use the existing Reels credentials. Set the encrypted Worker
