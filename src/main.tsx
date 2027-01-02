@@ -10,6 +10,7 @@ import {Auth,useStored,useLogout} from './Auth';
 import {api} from './api';
 import {Notifications} from './Notifications';
 import {ResearchRequests} from './ResearchRequests';
+import {DailyVideo} from './DailyVideo';
 import {Reels} from './Reels';
 import {useDiscoveryResearch,DiscoveryControls,categoryNames,type Category} from './DiscoveryResearch';
 
@@ -17,8 +18,8 @@ import {addDailyOccurrences,backlogDate,isBacklog,scheduleBacklog,deferTask,type
 type Goal={id:string;title:string;period:'week'|'month';key:string;done:boolean};
 type Idea={id:string;title:string;category:'travel'|'marketing'|'social';description:string;url?:string;status:'new'|'saved'|'dismissed';completedAt?:string};
 type ResearchedEdition={date:string;marketing:{title:string;description:string;url:string};travel:{title:string;description:string;url:string};fact:{title:string;body:string;url:string};updatedAt:string};
-type Page='today'|'planner'|'goals'|'discoveries'|'requests'|'topics'|'notifications'|'reels'|'archive';
-const pages:Page[]=['today','planner','goals','discoveries','topics','notifications','reels','archive'];
+type Page='today'|'planner'|'goals'|'discoveries'|'requests'|'topics'|'notifications'|'reels'|'daily-video'|'archive';
+const pages:Page[]=['today','planner','goals','discoveries','topics','notifications','reels','daily-video','archive'];
 const currentPage=():Page=>{const value=location.hash.slice(1) as Page;return value==='requests'?'discoveries':pages.includes(value)?value:'today'};
 const id=()=>crypto.randomUUID();
 const dateKey=(d:Date)=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
@@ -100,7 +101,7 @@ function App(){
  const pastDates=Array.from(new Set([...tasks.map(t=>t.date),...Object.keys(notes)])).filter(d=>d<today).sort().reverse();
  const recentWins=tasks.filter(t=>t.done&&t.date>=dateKey(shift(now,-6))&&t.date<=today);
  const nextTasks=tomorrowTasks.filter(t=>!t.done);
- const headings:Record<Page,string>={today:'Today',planner:'Planner',goals:'Goals',discoveries:'Discoveries',requests:'Requests',topics:'Learning topics',notifications:'Reminders',reels:'Reels',archive:'Archive'};
+ const headings:Record<Page,string>={today:'Today',planner:'Planner',goals:'Goals',discoveries:'Discoveries',requests:'Requests',topics:'Learning topics',notifications:'Reminders',reels:'Reels','daily-video':'Daily video',archive:'Archive'};
  const link=(p:Page,label:string)=> <a className="section-link" href={'#'+p}>{label}</a>;
  const casting=<div className="casting"><h3>Daily casting check</h3><div className="casting-links"><a href="https://www.backstage.com/" target="_blank" rel="noreferrer">Backstage</a><a href="https://actorsaccess.com/" target="_blank" rel="noreferrer">Actors Access</a></div>{!todayTasks.some(t=>t.title==='Check casting opportunities')&&<button className="plain add-casting" onClick={()=>addTask('Check casting opportunities',today)}>+ Add to today's agenda</button>}</div>;
  const soonPanel=<section className="soon-panel" aria-label="Do Soon"><div className="section-heading"><h2>Do Soon</h2><span className="task-count">{backlog.length} waiting</span></div><p className="soon-hint">Keep tasks here until you’re ready. Drag to today’s list or tap + Today.</p><ul className="task-list soon-list">{backlog.map(t=><li key={t.id} className={dragging===t.id?'dragging':''}><span draggable={true} className="drag-grip" title="Drag to today’s list" aria-hidden="true" onDragStart={e=>{e.dataTransfer.setData('text/plain',t.id);e.dataTransfer.effectAllowed='move';setDragging(t.id)}} onDragEnd={()=>{setDragging(null);setDropTarget(false)}}>⠿</span>{editId===t.id?<form className="inline-edit" onSubmit={e=>{e.preventDefault();if(editText.trim())changeTask(t.id,{title:editText.trim()});setEditId(null)}}><input autoFocus aria-label="Edit Do Soon task" value={editText} onChange={e=>setEditText(e.target.value)}/><button>Save</button></form>:<span className="soon-title" draggable={true} onDragStart={e=>{e.dataTransfer.setData('text/plain',t.id);e.dataTransfer.effectAllowed='move';setDragging(t.id)}} onDragEnd={()=>{setDragging(null);setDropTarget(false)}}>{t.title}</span>}<button type="button" className="soon-move" aria-label={'Move '+t.title+' to today'} onClick={()=>scheduleSoon(t.id)}>+ Today</button><details className="task-menu" onClick={e=>{if((e.target as HTMLElement).tagName==='BUTTON')e.currentTarget.open=false}}><summary aria-label={'Options for '+t.title}>···</summary><div className="menu-list"><button onClick={()=>{setEditId(t.id);setEditText(t.title)}}>Edit</button><button onClick={()=>setTasks(p=>p.filter(x=>x.id!==t.id))}>Delete</button></div></details></li>)}</ul>{!backlog.length&&<p className="empty">Nothing waiting yet.</p>}<AddForm placeholder="Add something to do soon" onAdd={title=>setTasks(p=>[...p,{id:id(),title,date:backlogDate,kind:'backlog',done:false}])}/></section>;
@@ -132,6 +133,7 @@ function App(){
  {page==='topics'&&<LearningTopics value={learning} onChange={next=>setLearning(()=>next)}/>}
  {page==='notifications'&&<Notifications tasks={taskRecords} onAdd={(title,date)=>setTasks(p=>[{id:id(),title,date,done:false,reminder:true},...p])} onChange={changeTask} onDelete={taskId=>setTasks(p=>p.filter(t=>t.id!==taskId))}/>}
  {page==='reels'&&<Reels/>}
+ {page==='daily-video'&&<DailyVideo/>}
 
  {page==='archive'&&<><div className="intro"><h1>History</h1><p>Your completed tasks, earlier plans and daily notes.</p></div>{pastDates.length?pastDates.map(d=><section key={d} className="archive"><div className="rubric"><span>{longDate.format(new Date(d+'T12:00:00'))}</span></div>{notes[d]&&<p className="note-display">{notes[d]}</p>}<ul className="task-list">{tasks.filter(t=>t.date===d).map(t=><li key={t.id}><span>{t.done?'✓':'○'}</span><span>{t.title}</span></li>)}</ul></section>):<div className="archive"><p className="empty">No history yet. Earlier tasks and notes will appear here.</p></div>}<section className="archive"><h2>Past goals</h2>{goals.filter(g=>g.key!==goalKey(g.period)).map(g=><p key={g.id}>{g.period==='month'?'✦':g.done?'✓':'○'} {g.title} · {g.key}</p>)}{!goals.some(g=>g.key!==goalKey(g.period))&&<p className="empty">Your earlier weekly and monthly goals will appear here.</p>}</section></>}
  </main><footer><span>David’s Dashboard</span><span>Private · your changes are saved to your account.</span></footer></div></div>

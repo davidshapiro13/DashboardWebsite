@@ -108,3 +108,36 @@ The Reminders tab (existing `#notifications` link) supports dated, account-synce
 The Today and Planner pages share an unscheduled backlog. Drag a backlog task into today's task list on desktop, or use its + Today button on touch devices and with a keyboard. Ordinary unfinished tasks may be sent back using their task menu. The existing private task collection stores undated items with a backlog marker and sentinel date, so they are excluded from daily counts, overdue tasks, archive, recurring generation, and nightly push reminders until scheduled. No Worker migration is needed.
 
 Run `node --experimental-strip-types scripts/test-backlog.mjs` to test scheduling and deferral.
+
+## Private daily video composer
+
+The authenticated Daily video tab is separate from Reels. It records locally,
+burns the optional headline into a portrait 720×1280 MP4 in the browser, and
+publishes only after preview and explicit consent. Limit: 90 seconds, 45 MiB.
+MP4 MediaRecorder and canvas capture support vary by browser; test the actual
+phone and laptop before relying on this workflow. Uploading a clip is also supported.
+
+No daily video media, account handles, captions, tokens or publishing history
+are written to either GitHub repository. The Worker uses dedicated Zernio
+credentials and stores private status in D1. Zernio temporarily hosts media
+for delivery; the finished posts are public and may be recommended to acquaintances.
+
+Setup: create a **new** Zernio profile containing only the three new social
+accounts (Instagram, TikTok, YouTube). Use a dedicated account/profile-scoped
+API key if available. Never reconnect the existing Reels destinations to this
+profile. In the existing Cloudflare Worker set encrypted secrets:
+
+- `DAILY_VIDEO_ZERNIO_KEY`: dedicated Zernio API key.
+- `DAILY_VIDEO_DESTINATIONS`: JSON with `profileId`, `instagram`, `tiktok`,
+  `youtube` keys, using the exact new profile and account IDs.
+
+Deploy the rebuilt `standalone/worker.bundle.js`, preserving existing settings,
+bindings and secrets. The tab refuses publication unless all three account IDs
+and the profile match the active Zernio account list and the user confirms the
+displayed destinations. It uploads via Zernio v2 directly, not via the existing
+Reels publisher. Confirm that the new TikTok account supports public direct
+posting and that the new YouTube channel allows Shorts before publishing.
+Uncertain submissions are not automatically retried; inspect private history
+and Zernio before a new attempt.
+
+Run `node scripts/test-daily-video.mjs` for mocked API/auth/routing/duplicate tests.

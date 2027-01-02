@@ -199,3 +199,15 @@
 .redesigned-discoveries{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:16px}.discovery-category{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);min-width:0;padding:18px;box-shadow:var(--shadow)}.discovery-category .feature{border:none;box-shadow:none;padding:0;background:transparent}.discovery-category h3{font-size:18px;margin:8px 0}.discovery-category p{font-size:14px;color:var(--muted);line-height:1.5;overflow-wrap:anywhere}.category-heading h2{font-size:18px;margin:0}.discovery-controls{border-top:1px solid var(--border);margin-top:15px;padding-top:7px}.discovery-controls details{padding:8px 0}.discovery-controls summary{font-size:13px;font-weight:650;color:var(--accent);cursor:pointer}.discovery-controls .request-form{margin-top:10px}.discovery-controls .request-primary{justify-self:start}.discovery-requests{margin-top:25px}.discovery-requests>.section-heading{margin-bottom:12px}
 @media(max-width:1000px){.recommendation-row{grid-template-columns:repeat(4,minmax(180px,1fr));overflow-x:auto;padding-bottom:6px;scroll-snap-type:x proximity}.recommendation-summary{scroll-snap-align:start}}
 @media(max-width:750px){.home-task-grid,.redesigned-discoveries{grid-template-columns:1fr}.recommendation-row{grid-template-columns:repeat(4,minmax(185px,1fr))}.home-intro{margin-bottom:16px}.home-task-grid{margin-top:16px}}
+
+.daily-video-frame{background:#14171d;border-radius:12px;overflow:hidden;aspect-ratio:9/16;max-height:480px;margin:14px auto;width:auto;display:flex;align-items:center;justify-content:center}
+.daily-video-frame video{width:100%;height:100%;object-fit:contain;display:block}
+.daily-camera-placeholder{color:#b5bdcb;text-align:center}
+.daily-camera-placeholder span{color:#e84b53;font-size:2.4rem}
+.daily-video-controls{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+.daily-upload-label{cursor:pointer;position:relative;overflow:hidden;padding:8px}
+.daily-upload-label input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.daily-destinations{display:grid;gap:8px}
+.daily-destinations div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #8883;padding:8px 0;overflow-wrap:anywhere}
+.daily-consent{display:flex!important;align-items:flex-start;gap:8px}
+.daily-consent input{width:auto!important;margin-top:4px}
