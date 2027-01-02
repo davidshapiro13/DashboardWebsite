@@ -202,6 +202,7 @@
 
 .daily-video-frame{background:#14171d;border-radius:12px;overflow:hidden;aspect-ratio:9/16;width:min(100%,270px);margin:14px auto;display:flex;align-items:center;justify-content:center}@media(max-width:760px) and (orientation:portrait){.daily-video-frame{width:min(100%,320px)}}
 .daily-video-frame video{width:100%;height:100%;object-fit:cover;display:block}
+.daily-video-frame video[autoplay]{transform:scaleX(-1)}
 .daily-camera-placeholder{color:#b5bdcb;text-align:center}
 .daily-camera-placeholder span{color:#e84b53;font-size:2.4rem}
 .daily-video-controls{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
