@@ -41,6 +41,22 @@ export function DailyVideo(){
   timer.current=window.setInterval(()=>{const n=Math.floor((Date.now()-started)/1000);setElapsed(n);if(n>=90&&r.recorder.state==='recording')r.recorder.stop()},250);
   void r.done.then(blob=>{if(mounted.current)replace(blob)}).catch(e=>setError(e.message)).finally(()=>{clearInterval(timer.current);if(mounted.current){setRecording(false);stopCamera()}});
  }catch(e){setError(e instanceof Error?e.message:'Could not start recording.')}}
+ function useOriginal(){
+  if(!source)return;
+  setError('');setMessage('');setConsent(false);
+  if(source.type!=='video/mp4'){setError('Direct posting requires an MP4 file. Save this original and convert it to MP4, or post it manually.');return}
+  if(!source.size||source.size>45*1024*1024){setError('Direct posting requires a nonempty MP4 up to 45 MiB. Save the original and compress it separately, or post it manually.');return}
+  setOutput(source);attempt.current=crypto.randomUUID();setMessage('Using the original MP4. No on-screen text or re-encoding will be applied. Review it before publishing.');
+ }
+ function saveOriginal(){
+  if(!source)return;
+  const ext=source.type==='video/quicktime'?'mov':source.type==='video/webm'?'webm':'mp4';
+  const name=source instanceof File?source.name:'daily-video-original.'+ext;
+  const file=new File([source],name,{type:source.type});
+  if(navigator.canShare?.({files:[file]})){
+   navigator.share({files:[file]}).catch(e=>{if(e?.name!=='AbortError')downloadBlob(source,name)});
+  }else downloadBlob(source,name);
+ }
  async function prepare(){if(!source)return;setBusy('Rendering preview…');setError('');setConsent(false);
  try{const blob=await renderVideo(source,overlay);if(blob.size>45*1024*1024)throw Error('Rendered video exceeds 45 MiB. Record a shorter clip.');setOutput(blob);attempt.current=crypto.randomUUID()}catch(e){setError(e instanceof Error?e.message:'Could not render video.')}finally{setBusy('')}}
  async function publish(e:React.FormEvent){e.preventDefault();if(!output||!consent||!data?.ready||busy)return;
@@ -63,12 +79,14 @@ export function DailyVideo(){
  <div className="reels-layout"><section className="reel-panel"><h2>Record</h2>
  <div className="daily-video-frame">{camera?<video ref={live} autoPlay muted playsInline/>:sourceUrl?<video src={outputUrl||sourceUrl} controls playsInline key={outputUrl||sourceUrl}/>:<div className="daily-camera-placeholder"><span>●</span><p>Ready when you are.</p></div>}</div>
  <div className="daily-video-controls">{camera?recording?<button className="reel-primary" onClick={()=>recorder.current?.stop()}>Stop recording · {elapsed}s</button>:<><button className="reel-primary" onClick={start}>Start recording</button><button className="plain" onClick={stopCamera}>Close camera</button></>:<><button className="reel-primary" disabled={!!busy} onClick={()=>void openCamera()}>{source?'Record again':'Open camera'}</button><label className="plain daily-upload-label">Upload clip<input type="file" accept="video/*" disabled={!!busy} onChange={e=>{const f=e.target.files?.[0];if(f)replace(f);e.target.value=''}}/></label></>}</div>
+ {source&&!camera&&<button type="button" className="plain" disabled={!!busy} onClick={saveOriginal}>Save original video</button>}
  <p className="reel-meta">Vertical video · 90 seconds max. The camera and preview stay on your device until you publish. Your finished MP4 is privately saved before posting.</p></section>
  <section className="reel-panel"><h2>Prepare &amp; publish</h2><form className="reel-form" onSubmit={publish}>
  <label>On-screen text<input maxLength={100} value={overlay} disabled={!!busy} onChange={e=>{setOverlay(e.target.value);setOutput(null);setConsent(false)}} placeholder="Text at the top of the video"/></label>
  <label>Video title<input required maxLength={100} value={title} disabled={!!busy} onChange={e=>{setTitle(e.target.value);setConsent(false)}} placeholder="Video title / YouTube Shorts title"/></label>
  <label>Post caption<textarea maxLength={2200} rows={4} value={caption} disabled={!!busy} onChange={e=>{setCaption(e.target.value);setConsent(false)}} placeholder="Description and hashtags"/></label>
  <button type="button" className="reel-primary" disabled={!source||camera||!!busy} onClick={()=>void prepare()}>{output?'Render again':'Render captioned preview'}</button>
+ <button type="button" className="plain" disabled={!source||camera||!!busy} onClick={useOriginal}>Use original MP4 (skip rendering)</button>
  {busy&&<p role="status">{busy}</p>}{output&&<><p className="reel-meta">Preview is ready in the player. Watch it before publishing.</p><button type="button" className="plain" onClick={()=>downloadBlob(output,'daily-video-preview.mp4')}>Download preview MP4</button></>}
  {data?.pendingAccounts?.length===2&&<div className="reel-notice"><strong>Confirm your separate publishing accounts</strong><p>Check that both handles belong to your new channel, not your existing accounts.</p>{data.pendingAccounts.map(a=><p key={a.platform}>{label(a.platform)}: {a.name}</p>)}<button type="button" className="reel-primary" disabled={!!busy} onClick={()=>void confirmAccounts()}>Confirm and lock these two accounts</button></div>}
  {data?.pendingYouTube&&<div className="reel-notice"><strong>Confirm your separate YouTube channel</strong><p>{data.pendingYouTube.name}</p><button type="button" className="reel-primary" disabled={!!busy} onClick={()=>void confirmYouTube()}>Confirm and lock this YouTube channel</button></div>}
