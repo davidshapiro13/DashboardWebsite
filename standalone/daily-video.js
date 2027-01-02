@@ -1,3 +1,4 @@
+import {youtubeRequested,youtubePin,verifyYouTube,uploadYouTube,youtubeStatus,resultStatus} from './daily-video-youtube.js';
 // Private owner-only composer. No GitHub manifest, public repo or existing Reels credentials.
 const platforms=['instagram','tiktok'];
 const MAX=45*1024*1024;
@@ -41,6 +42,7 @@ async function destinations(env,c){
 async function init(env){
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS daily_video_posts (id TEXT PRIMARY KEY, day TEXT NOT NULL, created INTEGER NOT NULL, title TEXT NOT NULL, caption TEXT NOT NULL, status TEXT NOT NULL, external_id TEXT, results TEXT NOT NULL DEFAULT '[]')").run();
  await env.DB.prepare("CREATE TABLE IF NOT EXISTS daily_video_config (id INTEGER PRIMARY KEY, value TEXT NOT NULL)").run();
+ await env.DB.prepare("CREATE TABLE IF NOT EXISTS daily_video_youtube (id TEXT PRIMARY KEY, channel_id TEXT NOT NULL, status TEXT NOT NULL, video_id TEXT)").run();
 }
 const rows=async env=>(await env.DB.prepare('SELECT id,day,created,title,caption,status,external_id,results FROM daily_video_posts ORDER BY created DESC LIMIT 366').all()).results||[];
 function normalized(post){
@@ -55,17 +57,42 @@ async function refresh(env,list){
   try{const data=await z(env,'posts/'+encodeURIComponent(entry.external_id));await updateStatus(env,entry.id,entry.external_id,data.post||data)}catch{/* retain last known status */}
  }
 }
+async function ytRows(env){
+ return (await env.DB.prepare('SELECT id,channel_id,status,video_id FROM daily_video_youtube').all()).results||[];
+}
+async function ytUpdate(env,id,status,videoId=null){
+ await env.DB.prepare('UPDATE daily_video_youtube SET status=?,video_id=? WHERE id=?').bind(status,videoId,id).run();
+}
+async function ytRefresh(env,verified){
+ for(const row of (await ytRows(env)).filter(r=>r.status==='processing'&&r.video_id&&r.channel_id===verified.account.accountId).slice(0,6)){
+  try{const item=await youtubeStatus(verified.token,row.video_id,row.channel_id);await ytUpdate(env,row.id,resultStatus(item),row.video_id)}catch{/* keep last state */}
+ }
+}
+function mergedHistory(list,yt){
+ const map=new Map(yt.map(r=>[r.id,r]));
+ return list.map(({external_id,results,...row})=>{
+  const legs=JSON.parse(results),y=map.get(row.id);
+  if(!y)return {...row,results:legs};
+  legs.push({platform:'youtube',status:y.status,url:y.status==='published'&&y.video_id?'https://www.youtube.com/watch?v='+y.video_id:null});
+  const status=row.status==='published'&&y.status==='published'?'published':row.status==='needs review'||y.status==='needs review'?'needs review':row.status==='upload failed'||['failed','not public','not submitted'].includes(y.status)||row.status==='partial/failed'?'partial/failed':'processing';
+  return {...row,status,results:legs};
+ });
+}
 export async function dailyVideoApi(req,env){
  try{
   const path=new URL(req.url).pathname;
   await init(env);
-  const c=await config(env);
+  const c=await config(env),pin=await youtubePin(env),wantYouTube=!!pin||youtubeRequested(env);
   if(path==='/api/daily-video'&&req.method==='GET'){
-   let accounts=[],pendingAccounts=[],error='';
+   let accounts=[],pendingAccounts=[],pendingYouTube=null,error='';
    if(c){try{accounts=await destinations(env,c);await refresh(env,await rows(env))}catch(e){error=e instanceof SafeError?e.message:'Could not verify account connections.'}}
    else if(env.DAILY_VIDEO_ZERNIO_KEY){try{pendingAccounts=(await candidates(env)).accounts}catch(e){error=e instanceof SafeError?e.message:'Could not verify new accounts.'}}
-   const history=(await rows(env)).map(({external_id,results,...row})=>({...row,results:JSON.parse(results)}));
-   return json({ready:accounts.length===platforms.length,accounts,pendingAccounts,history,day:day(),error});
+   if(wantYouTube){
+    try{const y=await verifyYouTube(env,pin);if(pin){accounts.push(y.account);await ytRefresh(env,y)}else pendingYouTube=y.account}
+    catch(e){error=error||e.message||'Could not verify YouTube.'}
+   }
+   const history=mergedHistory(await rows(env),await ytRows(env));
+   return json({ready:accounts.length===platforms.length+(wantYouTube?1:0)&&!error,accounts,pendingAccounts,pendingYouTube,history,day:day(),error});
   }
   if(path==='/api/daily-video/confirm-accounts'&&req.method==='POST'){
    check(!c,'Destinations are already locked.',409);
@@ -73,6 +100,14 @@ export async function dailyVideoApi(req,env){
    check(input.confirm===true&&JSON.stringify(input.accounts)===JSON.stringify(next.accounts),'Account list changed. Refresh and confirm the exact accounts.',409);
    const inserted=await env.DB.prepare("INSERT INTO daily_video_config (id,value) VALUES (1,?) ON CONFLICT(id) DO NOTHING").bind(JSON.stringify(next.config)).run();
    check(inserted.meta?.changes,'Destinations already locked.',409);
+   return json({ok:true});
+  }
+  if(path==='/api/daily-video/confirm-youtube'&&req.method==='POST'){
+   check(!pin,'YouTube destination is already locked.',409);
+   const input=await req.json(),y=await verifyYouTube(env,null);
+   check(input.confirm===true&&JSON.stringify(input.account)===JSON.stringify(y.account),'YouTube channel changed. Refresh before confirming.',409);
+   const inserted=await env.DB.prepare("INSERT INTO daily_video_config (id,value) VALUES (2,?) ON CONFLICT(id) DO NOTHING").bind(y.account.accountId).run();
+   check(inserted.meta?.changes,'YouTube destination is already locked.',409);
    return json({ok:true});
   }
   check(c,'Confirm the dedicated publishing accounts before posting.',503);
@@ -83,10 +118,17 @@ export async function dailyVideoApi(req,env){
    const old=await env.DB.prepare('SELECT status FROM daily_video_posts WHERE id=?').bind(id).first();
    if(old)return json({ok:false,error:'This attempt already exists ('+old.status+'). Check history; do not resubmit automatically.'},409);
    const accounts=await destinations(env,c);
+   let y=null;
+   if(wantYouTube){
+    check(pin,'Confirm the dedicated YouTube channel first.',409);
+    y=await verifyYouTube(env,pin);accounts.push(y.account);
+    check(['yes','no'].includes(form.get('madeForKids')),'Choose the YouTube audience designation.',400);
+   }
    // User must confirm the exact displayed targets; a changed account configuration blocks publishing.
    check(form.get('targets')===JSON.stringify(accounts),'Account destinations changed. Refresh and confirm the new accounts.',409);
    const claimed=await env.DB.prepare("INSERT INTO daily_video_posts (id,day,created,title,caption,status) VALUES (?,?,?,?,?,'uploading') ON CONFLICT(id) DO NOTHING").bind(id,day(),Date.now(),title,caption).run();
    if(!claimed.meta?.changes)return json({error:'This attempt already exists. Check history.'},409);
+   if(y)await env.DB.prepare("INSERT INTO daily_video_youtube (id,channel_id,status) VALUES (?,?,'waiting')").bind(id,y.account.accountId).run();
    let submitting=false;
    try{
     const media=await z(env,'media/uploads','POST',{filename:id+'.mp4',contentType:'video/mp4',size:video.size},id+'-media');
@@ -95,16 +137,27 @@ export async function dailyVideoApi(req,env){
     check(upload.ok,'Video upload failed.',502);
     const completed=await z(env,'media/uploads/'+encodeURIComponent(media.id)+'/complete','POST',undefined,id+'-complete');
     check(typeof completed.url==='string'&&new URL(completed.url).protocol==='https:','Media upload could not be confirmed.',502);
-    const payload={content:caption||title,mediaItems:[{type:'video',url:completed.url}],publishNow:true,platforms:accounts.map(({platform,accountId})=>({platform,accountId,...(platform==='tiktok'?{platformOptions:{privacyLevel:'PUBLIC_TO_EVERYONE',allowComment:true,allowDuet:false,allowStitch:false,contentPreviewConfirmed:true,expressConsentGiven:true}}:{})}))};
+    const payload={content:caption||title,mediaItems:[{type:'video',url:completed.url}],publishNow:true,platforms:accounts.filter(a=>a.platform!=='youtube').map(({platform,accountId})=>({platform,accountId,...(platform==='tiktok'?{platformOptions:{privacyLevel:'PUBLIC_TO_EVERYONE',allowComment:true,allowDuet:false,allowStitch:false,contentPreviewConfirmed:true,expressConsentGiven:true}}:{})}))};
     await env.DB.prepare("UPDATE daily_video_posts SET status='submitting' WHERE id=?").bind(id).run();
     submitting=true;
     const response=await z(env,'posts','POST',payload,id),post=response.post||response;
     const externalId=idOf(post)||String(response.postId||'');
     check(externalId,'Submission returned no post ID. Check publishing service before retrying.',502);
     await updateStatus(env,id,externalId,post);
+    if(y){
+     try{
+      await ytUpdate(env,id,'uploading');
+      const item=await uploadYouTube(y.token,y.account.accountId,video,title,caption,form.get('madeForKids')==='yes');
+      await ytUpdate(env,id,resultStatus(item),item.id);
+     }catch{
+      await ytUpdate(env,id,'needs review');
+      return json({ok:true,status:'partial',message:'Instagram and TikTok submitted. YouTube upload was not confirmed. Check YouTube Studio before retrying.'});
+     }
+    }
     return json({ok:true,status:'submitted'});
    }catch(e){
     await env.DB.prepare('UPDATE daily_video_posts SET status=? WHERE id=?').bind(submitting?'needs review':'upload failed',id).run();
+    if(y)await ytUpdate(env,id,'not submitted');
     throw e;
    }
   }

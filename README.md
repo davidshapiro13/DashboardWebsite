@@ -133,8 +133,14 @@ secret can pin the same IDs directly (profileId, instagram, tiktok).
 Deploy the rebuilt `standalone/worker.bundle.js`, preserving existing settings,
 bindings and secrets. The tab refuses publication unless both pinned IDs and
 profile match the active account list and the user confirms the preview and
-displayed destinations. YouTube remains disabled pending independent setup.
-It uploads via Zernio v2 directly, not via the existing Reels publisher.
+displayed destinations. YouTube is a separate direct Google API integration, with its own Worker secrets
+`DAILY_VIDEO_YOUTUBE_CLIENT_ID`, `DAILY_VIDEO_YOUTUBE_CLIENT_SECRET` and
+`DAILY_VIDEO_YOUTUBE_REFRESH_TOKEN` (upload and readonly scopes). The owner
+confirms the channel shown by Google's authenticated channels API; its exact
+channel ID is pinned in private D1, checked before each upload, and never
+falls back to the existing uploader. The owner selects the audience designation.
+Instagram and TikTok upload via Zernio v2 directly. YouTube uses a resumable
+upload and tracks processing/public status independently.
 Uncertain submissions are not automatically retried; inspect private history
 and Zernio before a new attempt.
 
