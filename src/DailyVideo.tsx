@@ -3,7 +3,7 @@ import {api,jsonApi} from './api';
 import {capture,cameraType,renderVideo} from './dailyVideoMedia';
 type Account={platform:string;name:string;accountId:string};
 type Entry={id:string;day:string;title:string;status:string;results:{platform:string;status:string;url:string|null}[]};
-type Data={ready:boolean;accounts:Account[];history:Entry[];day:string;error:string};
+type Data={ready:boolean;accounts:Account[];pendingAccounts?:Account[];history:Entry[];day:string;error:string};
 const label=(p:string)=>({instagram:'Instagram',tiktok:'TikTok',youtube:'YouTube'}[p]||p);
 function useUrl(blob:Blob|null){const [url,setUrl]=useState('');useEffect(()=>{if(!blob){setUrl('');return}const next=URL.createObjectURL(blob);setUrl(next);return()=>URL.revokeObjectURL(next)},[blob]);return url}
 export function DailyVideo(){
@@ -21,6 +21,11 @@ export function DailyVideo(){
   if(!mounted.current){next.getTracks().forEach(t=>t.stop());return}
   stream.current=next;setCamera(true);
  }catch(e){setError(e instanceof Error?e.message:'Could not open camera. Check permissions.')}}
+ async function confirmAccounts(){
+  if(!data?.pendingAccounts?.length||busy)return;
+  setBusy('Confirming accounts…');setError('');
+  try{await jsonApi('/api/daily-video/confirm-accounts','POST',{confirm:true,accounts:data.pendingAccounts});await refresh()}catch(e){setError(e instanceof Error?e.message:'Could not confirm accounts.')}finally{setBusy('')}
+ }
  function start(){if(!stream.current)return;try{
   const type=cameraType();if(!type)throw Error('Recording format is not supported.');
   const r=capture(stream.current,type);recorder.current=r.recorder;r.recorder.start(1000);setElapsed(0);setRecording(true);const started=Date.now();
@@ -44,12 +49,13 @@ export function DailyVideo(){
  <p className="reel-meta">Vertical video · 90 seconds max. The camera and preview stay on your device until you publish.</p></section>
  <section className="reel-panel"><h2>Prepare &amp; publish</h2><form className="reel-form" onSubmit={publish}>
  <label>On-screen text<input maxLength={100} value={overlay} disabled={!!busy} onChange={e=>{setOverlay(e.target.value);setOutput(null);setConsent(false)}} placeholder="Text at the top of the video"/></label>
- <label>Video title<input required maxLength={100} value={title} disabled={!!busy} onChange={e=>{setTitle(e.target.value);setConsent(false)}} placeholder="YouTube Shorts title"/></label>
+ <label>Video title<input required maxLength={100} value={title} disabled={!!busy} onChange={e=>{setTitle(e.target.value);setConsent(false)}} placeholder="Title for your private history"/></label>
  <label>Post caption<textarea maxLength={2200} rows={4} value={caption} disabled={!!busy} onChange={e=>{setCaption(e.target.value);setConsent(false)}} placeholder="Description and hashtags"/></label>
  <button type="button" className="reel-primary" disabled={!source||camera||!!busy} onClick={()=>void prepare()}>{output?'Render again':'Render captioned preview'}</button>
  {busy&&<p role="status">{busy}</p>}{output&&<p className="reel-meta">Preview is ready in the player. Watch it before publishing.</p>}
- <div className="daily-destinations">{['instagram','tiktok','youtube'].map(p=><div key={p}><strong>{label(p)}</strong><span>{data?.accounts.find(a=>a.platform===p)?.name||'Not connected'}</span></div>)}</div>
- <label className="daily-consent"><input type="checkbox" checked={consent} disabled={!output||!data?.ready||!!busy} onChange={e=>setConsent(e.target.checked)}/> I reviewed the finished preview and authorize public posting to these three accounts.</label>
- <button className="reel-primary" disabled={!data?.ready||!output||!consent||!title.trim()||!!busy}>Publish to all three</button></form></section></div>
+ {data?.pendingAccounts?.length===2&&<div className="reel-notice"><strong>Confirm your separate publishing accounts</strong><p>Check that both handles belong to your new channel, not your existing accounts.</p>{data.pendingAccounts.map(a=><p key={a.platform}>{label(a.platform)}: {a.name}</p>)}<button type="button" className="reel-primary" disabled={!!busy} onClick={()=>void confirmAccounts()}>Confirm and lock these two accounts</button></div>}
+ <div className="daily-destinations">{['instagram','tiktok','youtube'].map(p=><div key={p}><strong>{label(p)}</strong><span>{data?.accounts.find(a=>a.platform===p)?.name||(p==='youtube'?'Separate setup pending':'Not connected')}</span></div>)}</div>
+ <label className="daily-consent"><input type="checkbox" checked={consent} disabled={!output||!data?.ready||!!busy} onChange={e=>setConsent(e.target.checked)}/> I reviewed the finished preview and authorize public posting to the two displayed connected accounts.</label>
+ <button className="reel-primary" disabled={!data?.ready||!output||!consent||!title.trim()||!!busy}>Publish to Instagram &amp; TikTok</button></form></section></div>
  <section className="reel-panel reel-history"><div className="section-heading"><h2>Private publishing history</h2><button className="plain" onClick={()=>void refresh()}>Refresh</button></div>{history.length?history.map(h=><article key={h.id} className="reel-item"><div className="reel-item-heading"><div><h3>{h.title}</h3><p className="reel-meta">{h.day}</p></div><span className="reel-state">{h.status}</span></div>{h.results.map(p=><div className="reel-platform" key={p.platform}><span>{label(p.platform)}</span>{p.url&&p.status==='published'?<a href={p.url} rel="noreferrer" target="_blank">Published ↗</a>:<span>{p.status}</span>}</div>)}</article>):<p className="empty">No daily videos yet.</p>}</section></div>
 }

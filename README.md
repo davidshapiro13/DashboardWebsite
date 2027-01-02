@@ -122,21 +122,19 @@ are written to either GitHub repository. The Worker uses dedicated Zernio
 credentials and stores private status in D1. Zernio temporarily hosts media
 for delivery; the finished posts are public and may be recommended to acquaintances.
 
-Setup: create a **new** Zernio profile containing only the three new social
-accounts (Instagram, TikTok, YouTube). Use a dedicated account/profile-scoped
-API key if available. Never reconnect the existing Reels destinations to this
-profile. In the existing Cloudflare Worker set encrypted secrets:
-
-- `DAILY_VIDEO_ZERNIO_KEY`: dedicated Zernio API key.
-- `DAILY_VIDEO_DESTINATIONS`: JSON with `profileId`, `instagram`, `tiktok`,
-  `youtube` keys, using the exact new profile and account IDs.
+Setup: use a dedicated Zernio account with only the new Instagram and TikTok
+accounts. Never use the existing Reels credentials. Set the encrypted Worker
+secret `DAILY_VIDEO_ZERNIO_KEY`. In the authenticated Daily video tab, review
+the two discovered handles and explicitly confirm them; their exact IDs and
+profile are pinned in private D1 storage. The app does not automatically
+switch if a connection changes. An optional `DAILY_VIDEO_DESTINATIONS` JSON
+secret can pin the same IDs directly (profileId, instagram, tiktok).
 
 Deploy the rebuilt `standalone/worker.bundle.js`, preserving existing settings,
-bindings and secrets. The tab refuses publication unless all three account IDs
-and the profile match the active Zernio account list and the user confirms the
-displayed destinations. It uploads via Zernio v2 directly, not via the existing
-Reels publisher. Confirm that the new TikTok account supports public direct
-posting and that the new YouTube channel allows Shorts before publishing.
+bindings and secrets. The tab refuses publication unless both pinned IDs and
+profile match the active account list and the user confirms the preview and
+displayed destinations. YouTube remains disabled pending independent setup.
+It uploads via Zernio v2 directly, not via the existing Reels publisher.
 Uncertain submissions are not automatically retried; inspect private history
 and Zernio before a new attempt.
 
