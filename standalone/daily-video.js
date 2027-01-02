@@ -1,3 +1,4 @@
+import {cloudRenderedVideo,reserveLegacyVideo,releaseLegacyVideo} from './daily-video-cloud.js';
 import {youtubeRequested,youtubePin,verifyYouTube,uploadYouTube,youtubeStatus,resultStatus} from './daily-video-youtube.js';
 // Private owner-only composer. No GitHub manifest, public repo or existing Reels credentials.
 const platforms=['instagram','tiktok'];
@@ -82,10 +83,10 @@ function mergedHistory(list,yt){
 const archiveKey=id=>'daily-video/'+id+'.mp4';
 const archiveName=(date,title,id)=>date+'-'+(title.normalize('NFKD').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,60)||'video')+'-'+id.slice(0,8)+'.mp4';
 async function archiveRows(env){return (await env.DB.prepare('SELECT id,day,title,filename,size,created FROM daily_video_archive ORDER BY created DESC').all()).results||[]}
-async function archiveVideo(env,id,video,title,date){
+async function archiveVideo(env,id,video,title,date,isCloud=false){
  check(env.DAILY_VIDEO_ARCHIVE,'Private video storage is not configured. Nothing was posted.',503);
  const filename=archiveName(date,title,id);
- await env.DAILY_VIDEO_ARCHIVE.put(archiveKey(id),video,{httpMetadata:{contentType:'video/mp4',cacheControl:'private, no-store'}});
+ if(!isCloud)await env.DAILY_VIDEO_ARCHIVE.put(archiveKey(id),video,{httpMetadata:{contentType:'video/mp4',cacheControl:'private, no-store'}});
  const saved=await env.DAILY_VIDEO_ARCHIVE.head(archiveKey(id));
  check(saved&&saved.size===video.size,'Private backup could not be verified. Nothing was posted.',503);
  await env.DB.prepare('INSERT INTO daily_video_archive (id,day,title,filename,size,created) VALUES (?,?,?,?,?,?)').bind(id,date,title,filename,video.size,Date.now()).run();
@@ -102,6 +103,16 @@ export async function dailyVideoApi(req,env){
    const object=await env.DAILY_VIDEO_ARCHIVE.get(archiveKey(download[1]));
    check(object&&object.size===entry.size,'Archived video is unavailable.',404);
    return new Response(object.body,{headers:{'Content-Type':'video/mp4','Content-Length':String(object.size),'Content-Disposition':'attachment; filename="'+entry.filename+'"','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
+  }
+  const remove=path.match(/^\/api\/daily-video\/archive\/([a-f0-9-]{36})\/delete$/);
+  if(remove&&req.method==='POST'){
+   const b=await req.json(),id=remove[1];check(b.confirmDownloaded===true,'Confirm that you downloaded the video.');
+   const item=await env.DB.prepare('SELECT id FROM daily_video_archive WHERE id=?').bind(id).first();check(item,'Archived video not found.',404);
+   const post=await env.DB.prepare('SELECT status FROM daily_video_posts WHERE id=?').bind(id).first();check(!post||!['uploading','submitting','processing','needs review'].includes(post.status),'Wait for publishing to finish.',409);
+   // Cloud drafts should be removed as a pair through the cloud archive.
+   const table=await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='daily_video_cloud'").first();
+   if(table)check(!await env.DB.prepare('SELECT id FROM daily_video_cloud WHERE id=?').bind(id).first(),'Remove this original/render pair from Cloud drafts.',409);
+   await env.DAILY_VIDEO_ARCHIVE.delete(archiveKey(id));await env.DB.prepare('DELETE FROM daily_video_archive WHERE id=?').bind(id).run();return json({ok:true});
   }
   const c=await config(env),pin=await youtubePin(env),wantYouTube=!!pin||youtubeRequested(env);
   if(path==='/api/daily-video'&&req.method==='GET'){
@@ -134,8 +145,9 @@ export async function dailyVideoApi(req,env){
   check(c,'Confirm the dedicated publishing accounts before posting.',503);
   if(path==='/api/daily-video/publish'&&req.method==='POST'){
    check(env.DAILY_VIDEO_ARCHIVE,'Private video storage is not configured. Nothing was posted.',503);
-   const form=await req.formData(),id=String(form.get('id')||''),caption=String(form.get('caption')||'').trim(),title=String(form.get('title')||'').trim(),video=form.get('video');
+   const form=await req.formData(),id=String(form.get('id')||''),caption=String(form.get('caption')||'').trim(),title=String(form.get('title')||'').trim(),cloud=form.get('cloudDraft')==='yes';let video=form.get('video');
    check(/^[a-f0-9-]{36}$/.test(id)&&title.length>0&&title.length<=100&&caption.length<=2200&&form.get('consent')==='yes','Complete the title and confirm the preview and public posting.');
+   if(cloud){check(/^\d+$/.test(String(form.get('cloudVersion')||'')),'Review the saved render before publishing.');video=await cloudRenderedVideo(env,id,form.get('cloudVersion'));}
    check(video&&typeof video!=='string'&&video.type==='video/mp4'&&video.size>0&&video.size<=MAX,'Choose an MP4 video up to 45 MiB.');
    const old=await env.DB.prepare('SELECT status FROM daily_video_posts WHERE id=?').bind(id).first();
    if(old)return json({ok:false,error:'This attempt already exists ('+old.status+'). Check history; do not resubmit automatically.'},409);
@@ -149,12 +161,15 @@ export async function dailyVideoApi(req,env){
    // User must confirm the exact displayed targets; a changed account configuration blocks publishing.
    check(form.get('targets')===JSON.stringify(accounts),'Account destinations changed. Refresh and confirm the new accounts.',409);
    const date=day();
+   if(!cloud){try{await reserveLegacyVideo(env,id,video.size)}catch(e){throw new SafeError(e.message,409)}}
    const claimed=await env.DB.prepare("INSERT INTO daily_video_posts (id,day,created,title,caption,status) VALUES (?,?,?,?,?,'uploading') ON CONFLICT(id) DO NOTHING").bind(id,date,Date.now(),title,caption).run();
    if(!claimed.meta?.changes)return json({error:'This attempt already exists. Check history.'},409);
    if(y)await env.DB.prepare("INSERT INTO daily_video_youtube (id,channel_id,status) VALUES (?,?,'waiting')").bind(id,y.account.accountId).run();
    let submitting=false;
    try{
-    await archiveVideo(env,id,video,title,date);
+    if(cloud){const current=await env.DB.prepare('SELECT state,updated FROM daily_video_cloud WHERE id=?').bind(id).first();check(current?.state==='rendered'&&String(current.updated)===String(form.get('cloudVersion')),'Saved render changed. Review it before posting.',409)}
+    await archiveVideo(env,id,video,title,date,cloud);
+    if(!cloud)await releaseLegacyVideo(env,id);
     const media=await z(env,'media/uploads','POST',{filename:id+'.mp4',contentType:'video/mp4',size:video.size},id+'-media');
     check(media.id&&typeof media.uploadUrl==='string'&&new URL(media.uploadUrl).protocol==='https:','Media upload could not be prepared.',502);
     const upload=await fetch(media.uploadUrl,{method:'PUT',headers:{'Content-Type':'video/mp4'},body:video,redirect:'error'});
@@ -188,3 +203,4 @@ export async function dailyVideoApi(req,env){
   return json({error:'Not found'},404);
  }catch(e){return e instanceof SafeError?json({error:e.message},e.status):json({error:'Daily video service unavailable. Check history before retrying.'},503)}
 }
+

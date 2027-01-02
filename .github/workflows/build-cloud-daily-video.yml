@@ -1,0 +1,28 @@
+name: Validate cloud daily video staging
+on:
+  push:
+    branches: [cloud-daily-video]
+permissions:
+  contents: write
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: node scripts/test-cloud-video.mjs
+      - run: node scripts/test-daily-video.mjs
+      - run: npm run build
+      - run: npm run build:pages
+      - run: npx --no-install esbuild standalone/index.js --bundle --format=esm --platform=browser --target=es2022 --minify --outfile=standalone/worker.bundle.js
+      - name: Commit verified build to staging branch only
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs standalone/worker.bundle.js
+          if ! git diff --cached --quiet; then git commit -m 'Build verified cloud video staging assets'; git push origin HEAD:cloud-daily-video; fi

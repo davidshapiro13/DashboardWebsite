@@ -11,7 +11,7 @@ export function capture(stream:MediaStream,type:string){
 export function drawFrame(ctx:CanvasRenderingContext2D,video:HTMLVideoElement,caption:string){
  const w=ctx.canvas.width,h=ctx.canvas.height;
  ctx.fillStyle='#111';ctx.fillRect(0,0,w,h);
- if(video.videoWidth&&video.videoHeight){const scale=Math.max(w/video.videoWidth,h/video.videoHeight),vw=video.videoWidth*scale,vh=video.videoHeight*scale;ctx.drawImage(video,(w-vw)/2,(h-vh)/2,vw,vh)}
+ if(video.videoWidth&&video.videoHeight){const scale=Math.min(w/video.videoWidth,h/video.videoHeight),vw=video.videoWidth*scale,vh=video.videoHeight*scale;ctx.drawImage(video,(w-vw)/2,(h-vh)/2,vw,vh)}
  if(!caption.trim())return;
  ctx.font='bold 42px Arial, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
  const lines:string[]=[];let line='';
@@ -74,3 +74,4 @@ export async function renderVideo(source:Blob,caption:string){
   if(rec&&rec.state!=='inactive')rec.stop();video.pause();stream?.getTracks().forEach(t=>t.stop());video.remove();canvas.remove();await audio.close();URL.revokeObjectURL(url);
  }
 }
+

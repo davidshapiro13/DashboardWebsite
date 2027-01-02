@@ -1,5 +1,6 @@
 import {pushApi,nightlyReminders} from './push.js';
 import {dailyVideoApi} from './daily-video.js';
+import {dailyCloudApi} from './daily-video-cloud.js';
 import {reelsApi,checkReelsSchedule} from './reels.js';
 import {oauthWrap} from './oauth.js';
 import privateApp from '../worker/index.js';
@@ -47,8 +48,9 @@ async function handle(req,env){
  if(!env.DASHBOARD_PASSWORD||!env.DB)return response({error:'Dashboard backend is not configured.'},503);
  const reelBinary=method==='PUT'&&/^\/api\/reels\/uploads\/[a-f0-9-]{36}\/parts\/\d+$/.test(p);
  const dailyBinary=method==='POST'&&p==='/api/daily-video/publish';
+ const cloudBinary=method==='PUT'&&/^\/api\/daily-video\/cloud\/[0-9a-f-]{36}\/(part\/\d+|result)$/.test(p);
  if(dailyBinary&&(!req.headers.get('Content-Type')?.startsWith('multipart/form-data')||Number(req.headers.get('Content-Length')||0)>48*1024*1024))return response({error:'Invalid or oversized upload.'},413);
- if((method==='POST'||method==='PUT')&&!reelBinary&&!dailyBinary){
+ if((method==='POST'||method==='PUT')&&!reelBinary&&!dailyBinary&&!cloudBinary){
   if(!(req.headers.get('Content-Type')||'').toLowerCase().startsWith('application/json'))return response({error:'JSON required'},415);
   if(Number(req.headers.get('Content-Length')||0)>2000000)return response({error:'Request too large'},413);
  }
@@ -67,6 +69,8 @@ async function handle(req,env){
   await env.DB.prepare('INSERT INTO sessions (token_hash,expires) VALUES (?,?)').bind(await digest(token),expires).run();
   return response({token,expires});
  }
+ // Render credential is isolated from login, research and publishing.
+ if(p.startsWith('/api/daily-video/cloud/')&&env.DAILY_VIDEO_RENDER_SECRET&&await equal(tokenOf(req),env.DAILY_VIDEO_RENDER_SECRET))return dailyCloudApi(req,env,true);
  const isResearch=!!env.RESEARCH_API_KEY&&await equal(tokenOf(req),env.RESEARCH_API_KEY);
  const session=isResearch?null:await ownerSession(req,env);
  if(!session&&!isResearch)return response({error:'Sign in required.'},401);
@@ -74,6 +78,7 @@ async function handle(req,env){
   await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(session).run();return response({ok:true});
  }
  if(p==='/api/push'&&session)return pushApi(req,env);
+ if(p==='/api/daily-video/cloud'||p.startsWith('/api/daily-video/cloud/'))return session?dailyCloudApi(req,env):response({error:'Owner session required.'},403);
  if(p==='/api/daily-video'||p.startsWith('/api/daily-video/'))return session?dailyVideoApi(req,env):response({error:'Owner session required.'},403);
  if(p==='/api/reels'||p.startsWith('/api/reels/'))return session?reelsApi(req,env):response({error:'Owner session required.'},403);
  if(p==='/api/state'&&method==='GET'&&session){
@@ -109,4 +114,5 @@ const app=oauthWrap({async fetch(req,env){
 }});
 
 export default {...app,async scheduled(event,env,ctx){if(event.cron==='*/5 * * * *'){ctx.waitUntil(checkReelsSchedule(env,new Date(event.scheduledTime)).then(result=>console.log('Reels schedule:',JSON.stringify(result))));}else{ctx.waitUntil(nightlyReminders(env,new Date(event.scheduledTime)));}}};
+
 

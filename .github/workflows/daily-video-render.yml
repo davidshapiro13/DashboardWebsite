@@ -1,0 +1,32 @@
+name: Private video render
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: Opaque render job ID
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: daily-video-${{ inputs.job_id }}
+  cancel-in-progress: false
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: standalone-pages
+          persist-credentials: false
+      - name: Ensure encoder is installed
+        run: |
+          command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y ffmpeg)
+          python3 -m venv .render-venv
+          .render-venv/bin/pip install --disable-pip-version-check Pillow
+      - name: Process and save privately
+        env:
+          JOB_ID: ${{ inputs.job_id }}
+          DAILY_VIDEO_RENDER_SECRET: ${{ secrets.DAILY_VIDEO_RENDER_SECRET }}
+        run: .render-venv/bin/python scripts/render-daily-video.py
